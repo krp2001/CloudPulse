@@ -39,6 +39,18 @@ classDiagram
         +Instant lastCheckedAt
     }
 
+    class MonitorType {
+        <<enumeration>>
+        HTTP
+        MOCK
+    }
+
+    class EvaluationPolicy {
+        <<enumeration>>
+        NORMAL
+        STRICT
+    }
+
     class HealthCheckResult {
         +UUID id
         +Instant checkedAt
@@ -119,6 +131,9 @@ classDiagram
     }
 
     class ResponseValidationHandler
+    class AvailabilityHandler
+    class LatencyHandler
+    class StatusChangeHandler
     class AlertCreationHandler
 
     class MonitoringObserver {
@@ -150,6 +165,8 @@ classDiagram
     MonitoredService "1" --> "0..*" HealthCheckResult : produces
     MonitoredService "1" --> "0..*" Alert : raises
     MonitoredService "1" --> "0..*" StatusEvent : records
+    MonitoredService --> MonitorType : uses
+    MonitoredService --> EvaluationPolicy : uses
 
     ServiceMonitor <|.. HttpServiceMonitor
     ServiceMonitor <|.. MockServiceMonitor
@@ -174,9 +191,15 @@ classDiagram
     ServiceState <|.. DegradedState
     ServiceState <|.. DownState
     ServiceState <|.. RecoveredState
-    ResultHandler --> ResultHandler : next
     ResultHandler <|-- ResponseValidationHandler
+    ResultHandler <|-- AvailabilityHandler
+    ResultHandler <|-- LatencyHandler
+    ResultHandler <|-- StatusChangeHandler
     ResultHandler <|-- AlertCreationHandler
+    ResponseValidationHandler --> AvailabilityHandler : next
+    AvailabilityHandler --> LatencyHandler : next
+    LatencyHandler --> StatusChangeHandler : next
+    StatusChangeHandler --> AlertCreationHandler : next
     MonitoringObserver ..> StatusEvent : receives
     MonitoringObserver <|.. DashboardUpdateObserver
     MonitoringObserver <|.. AlertObserver
