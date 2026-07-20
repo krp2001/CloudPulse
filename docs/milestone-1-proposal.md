@@ -190,9 +190,9 @@ erDiagram
 
 | Person Name | Contribution |
 |---|---|
-| Katha Patel | Monitoring engine and demo services — HTTP monitors, monitor decorators, demo endpoints, normalization, unit tests (Factory Method, Adapter, Decorator) |
-| Ashwin S Thankachan | Health evaluation and lifecycle — threshold strategies, state transitions, recovery logic, monitoring registry/config, unit tests (Strategy, State, Singleton) |
-| Meet Patel | Processing and alert workflow — processing handlers, alerts, acknowledgement, orchestration facade, persistence tests (Chain of Responsibility, Command, Facade) |
+| Katha Patel | Monitoring engine and demo services — HTTP monitors, monitor decorators, demo endpoints, normalization, unit tests (Factory Method, Abstract Factory, Decorator) |
+| Ashwin S Thankachan | Health evaluation and lifecycle — threshold strategies, state transitions, recovery logic, singleton monitoring engine and alert dispatcher, unit tests (Strategy, State, Singleton) |
+| Meet Patel | Processing and alert workflow — processing handlers, alerts, acknowledgement, persistence tests (Chain of Responsibility, Command, Simple Factory) |
 | Pavithra Prasad | React dashboard, event updates, and service registration — dashboard, service/alert views, API integration, service builder, UI tests (Observer, MVC, Builder) |
 
 ## 9. GitHub Repository
