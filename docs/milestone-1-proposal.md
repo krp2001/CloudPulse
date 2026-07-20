@@ -366,11 +366,11 @@ erDiagram
 | Person Name | Contribution |
 |---|---|
 | Katha Patel | Monitoring engine and demo services — HTTP monitors, monitor creators, response adapters, monitor decorators, demo endpoints, and unit tests (Factory Method, Adapter, Decorator) |
-| Ashwin S Thankachan | Health evaluation and lifecycle — threshold strategies, controlled state transitions, recovery logic, and unit tests (Strategy, State) |
+| Ashwin Thankachan | Health evaluation and lifecycle — threshold strategies, controlled state transitions, recovery logic, and unit tests (Strategy, State) |
 | Meet Patel | Processing and alert workflow — processing handlers, alert acknowledgement and resolution commands, persistence, and tests (Chain of Responsibility, Command) |
 | Pavithra Prasad | React dashboard and service registration — dashboard, service and alert views, event updates, API integration, and UI tests (Observer, MVC) |
 
 ## 9. GitHub Repository
 **Repository URL:** https://github.com/KathaPatel29/csye6300-summer26-group3-final-project
 
-**Repository access:** All four team members and TA `vaibhavsingh97` must be added as collaborators before submission.
+**Repository access:** All four team members and TA are added as collaborators.
