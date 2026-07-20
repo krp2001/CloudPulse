@@ -14,10 +14,10 @@ and displays everything through a React dashboard.
 
 | Member | Area |
 |---|---|
-| Katha Patel | Monitoring engine & demo services (Factory Method, Abstract Factory, Decorator) |
-| Ashwin S Thankachan | Health evaluation & lifecycle (Strategy, State, Singleton) |
-| Meet Patel | Processing & alert workflow (Chain of Responsibility, Command, Simple Factory) |
-| Pavithra Prasad | React dashboard & service registration (Observer, MVC, Builder) |
+| Katha Patel | Monitoring engine & demo services (Factory Method, Adapter, Decorator) |
+| Ashwin S Thankachan | Health evaluation & lifecycle (Strategy, State) |
+| Meet Patel | Processing & alert workflow (Chain of Responsibility, Command) |
+| Pavithra Prasad | React dashboard & service registration (Observer, MVC) |
 
 ## Tech Stack
 
@@ -39,7 +39,7 @@ csye6300-summer26-group3-final-project/
 
 > Not all directories exist yet — the project is under active development toward
 > Milestone 2. See [`docs/milestone-1-proposal.md`](docs/milestone-1-proposal.md)
-> for the full plan, ER diagram, and design patterns.
+> for the full plan, UML/ER diagrams, and design patterns.
 
 ## Getting Started
 

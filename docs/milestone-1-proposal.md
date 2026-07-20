@@ -22,7 +22,174 @@ Modern applications are often divided into several services, making it difficult
 
 ### UML Class Diagram
 
-*[UML class diagram to be added here]*
+```mermaid
+classDiagram
+    direction TB
+
+    class MonitoredService {
+        +UUID id
+        +String name
+        +String healthUrl
+        +MonitorType monitorType
+        +ServiceStatus currentStatus
+        +boolean enabled
+        +long checkIntervalSeconds
+        +EvaluationPolicy activeEvaluationStrategy
+        +Instant createdAt
+        +Instant lastCheckedAt
+    }
+
+    class HealthCheckResult {
+        +UUID id
+        +Instant checkedAt
+        +boolean reachable
+        +int httpStatus
+        +long responseTimeMs
+        +String rawMessage
+        +ServiceStatus evaluatedStatus
+    }
+
+    class Alert {
+        +UUID id
+        +Severity severity
+        +AlertStatus status
+        +String message
+        +Instant createdAt
+        +Instant acknowledgedAt
+        +String acknowledgedBy
+        +Instant resolvedAt
+    }
+
+    class StatusEvent {
+        +UUID id
+        +ServiceStatus previousStatus
+        +ServiceStatus newStatus
+        +String reason
+        +Instant occurredAt
+    }
+
+    class ServiceMonitor {
+        <<interface>>
+        +check(MonitoredService service) HealthCheckResult
+    }
+
+    class HttpServiceMonitor
+    class MockServiceMonitor
+
+    class MonitorDecorator {
+        <<abstract>>
+        -ServiceMonitor delegate
+    }
+
+    class LoggingMonitorDecorator
+    class RetryMonitorDecorator
+
+    class MonitorCreator {
+        <<abstract>>
+        +createMonitor() ServiceMonitor
+    }
+
+    class HttpMonitorCreator
+    class MockMonitorCreator
+
+    class HealthEvaluationStrategy {
+        <<interface>>
+        +evaluate(HealthCheckResult result) ServiceStatus
+    }
+
+    class NormalHealthStrategy
+    class StrictHealthStrategy
+
+    class ServiceState {
+        <<interface>>
+        +transition(HealthCheckResult result) ServiceStatus
+    }
+
+    class UnknownState
+    class HealthyState
+    class DegradedState
+    class DownState
+    class RecoveredState
+
+    class ResultHandler {
+        <<abstract>>
+        -ResultHandler next
+        +setNext(ResultHandler handler)
+        +handle(HealthCheckResult result)
+    }
+
+    class ResponseValidationHandler
+    class AlertCreationHandler
+
+    class MonitoringObserver {
+        <<interface>>
+        +onStatusChanged(StatusEvent event)
+    }
+
+    class StatusEventPublisher
+    class DashboardUpdateObserver
+    class AlertObserver
+    class EventHistoryObserver
+
+    class MonitoringCommand {
+        <<interface>>
+        +execute()
+    }
+
+    class RunHealthCheckCommand
+    class AcknowledgeAlertCommand
+
+    class HealthResponseAdapter {
+        <<interface>>
+        +adapt(String response) HealthCheckResult
+    }
+
+    class StandardHealthAdapter
+    class LegacyHealthAdapter
+
+    MonitoredService "1" --> "0..*" HealthCheckResult : produces
+    MonitoredService "1" --> "0..*" Alert : raises
+    MonitoredService "1" --> "0..*" StatusEvent : records
+
+    ServiceMonitor <|.. HttpServiceMonitor
+    ServiceMonitor <|.. MockServiceMonitor
+    ServiceMonitor <|.. MonitorDecorator
+    MonitorDecorator o--> ServiceMonitor : wraps
+    MonitorDecorator <|-- LoggingMonitorDecorator
+    MonitorDecorator <|-- RetryMonitorDecorator
+
+    MonitorCreator <|-- HttpMonitorCreator
+    MonitorCreator <|-- MockMonitorCreator
+    MonitorCreator ..> ServiceMonitor : creates
+    HttpMonitorCreator ..> HttpServiceMonitor : instantiates
+    MockMonitorCreator ..> MockServiceMonitor : instantiates
+
+    HealthEvaluationStrategy <|.. NormalHealthStrategy
+    HealthEvaluationStrategy <|.. StrictHealthStrategy
+    MonitoredService --> HealthEvaluationStrategy : selects
+
+    MonitoredService --> ServiceState : current state
+    ServiceState <|.. UnknownState
+    ServiceState <|.. HealthyState
+    ServiceState <|.. DegradedState
+    ServiceState <|.. DownState
+    ServiceState <|.. RecoveredState
+    ResultHandler --> ResultHandler : next
+    ResultHandler <|-- ResponseValidationHandler
+    ResultHandler <|-- AlertCreationHandler
+    MonitoringObserver ..> StatusEvent : receives
+    MonitoringObserver <|.. DashboardUpdateObserver
+    MonitoringObserver <|.. AlertObserver
+    MonitoringObserver <|.. EventHistoryObserver
+    StatusEventPublisher --> MonitoringObserver : notifies
+    MonitoringCommand <|.. RunHealthCheckCommand
+    MonitoringCommand <|.. AcknowledgeAlertCommand
+    RunHealthCheckCommand ..> MonitoredService : checks
+    AcknowledgeAlertCommand ..> Alert : updates
+    HttpServiceMonitor --> HealthResponseAdapter : normalizes
+    HealthResponseAdapter <|.. StandardHealthAdapter
+    HealthResponseAdapter <|.. LegacyHealthAdapter
+```
 
 ### ER Diagram
 
@@ -87,7 +254,7 @@ erDiagram
 
 ### Strategy Pattern
 - **Problem solved:** Different environments require different definitions of acceptable response time.
-- **Implementation:** `NormalHealthStrategy`, `StrictHealthStrategy`, and `DemoHealthStrategy` will implement a common `HealthEvaluationStrategy` interface. Each `MonitoredService` carries its own `activeEvaluationStrategy`, so different services can be evaluated with different thresholds at the same time. New services default to the global policy held by the monitoring registry.
+- **Implementation:** `NormalHealthStrategy` and `StrictHealthStrategy` will implement a common `HealthEvaluationStrategy` interface. Each `MonitoredService` carries its own `activeEvaluationStrategy`, so different services can be evaluated with different thresholds at the same time. New services will use the application's configured default strategy.
 - **Visible demonstration:** The presenter switches Payment Service from Normal to Strict while Notification Service stays on Normal, and the two services classify differently from the same response times without modifying the monitoring engine.
 
 ### State Pattern
@@ -97,7 +264,7 @@ erDiagram
 
 ### Factory Method Pattern
 - **Problem solved:** The monitoring scheduler should not directly construct every concrete monitor.
-- **Implementation:** A monitor factory will create `HttpServiceMonitor` or `MockServiceMonitor` based on the selected monitor type.
+- **Implementation:** An abstract `MonitorCreator` will declare the `createMonitor()` factory method. `HttpMonitorCreator` and `MockMonitorCreator` will override that method to create `HttpServiceMonitor` and `MockServiceMonitor` instances without coupling the scheduler to concrete monitor classes.
 - **Visible demonstration:** A real HTTP service and a simulated service can be registered through the same UI and processed through the same monitoring workflow.
 
 ### Chain of Responsibility Pattern
@@ -119,21 +286,6 @@ erDiagram
 - **Problem solved:** Monitoring concerns such as logging, retry behavior, and timing metrics should be added without modifying every concrete monitor.
 - **Implementation:** `LoggingMonitorDecorator`, `RetryMonitorDecorator`, and `MetricsMonitorDecorator` will wrap a `ServiceMonitor` and add behavior while preserving the same interface.
 - **Visible demonstration:** The team enables retry and logging around an HTTP monitor, then shows that a failed check is retried and recorded without changing `HttpServiceMonitor`.
-
-### Singleton Pattern
-- **Problem solved:** Multiple components (scheduler, REST controllers, alert checks) need to read and update the same global monitoring configuration and service registry without risking conflicting or duplicated state.
-- **Implementation:** A `MonitoringRegistry` class exposes a single, globally accessible instance via `getInstance()`, holding the list of registered services and the **default** monitoring policy (Normal/Strict) applied to newly registered services. Per-service evaluation strategy is stored on each `MonitoredService` and can override this default.
-- **Visible demonstration:** Changing the default policy in the UI updates the one shared registry instance so that newly registered services pick it up, while existing services retain their own per-service strategy.
-
-### Builder Pattern
-- **Problem solved:** A `MonitoredService` has many optional configuration fields (name, health URL, monitor type, check interval, evaluation strategy, enabled flag), making a single large constructor error-prone and hard to read.
-- **Implementation:** A `MonitoredService.Builder` allows fields to be set individually and validated before constructing the final immutable `MonitoredService` object, e.g. `MonitoredService.builder().name(...).healthUrl(...).checkInterval(...).build()`.
-- **Visible demonstration:** Registering a new service through the UI shows only the fields actually provided being set, with sensible defaults applied for the rest via the builder.
-
-### Facade Pattern
-- **Problem solved:** Running a health check involves coordinating several subsystems — the monitor factory, the Chain of Responsibility pipeline, the Strategy evaluation, and the Observer notifications — which should not all be wired together directly inside the REST controller.
-- **Implementation:** A `HealthMonitoringFacade` exposes one simple method, `runCheck(serviceId)`, that internally orchestrates monitor selection, evaluation, state transition, alerting, and event publishing.
-- **Visible demonstration:** The REST controller for "run immediate check" calls a single facade method, while the code walkthrough shows the multiple subsystems the facade coordinates behind that one call.
 
 ### MVC Architecture
 - **Problem solved:** The UI, request handling, business logic, and domain data should remain separated.
@@ -182,7 +334,7 @@ erDiagram
 - Display active alerts and chronological status events
 - Persist services, checks, alerts, and events in PostgreSQL
 - Run three controllable Java demo services
-- Demonstrate Observer, Strategy, State, Factory Method, Chain of Responsibility, Command, Adapter, Decorator, Singleton, Builder, Facade, and MVC
+- Implement and demonstrate Observer, Strategy, State, Factory Method, Chain of Responsibility, Command, Adapter, Decorator, and MVC through working code, UML relationships, automated tests, and the final demonstration
 - Add unit tests for health evaluation, state transitions, alert generation, and command behavior
 - Provide setup instructions and stable demonstration data
 
@@ -190,10 +342,12 @@ erDiagram
 
 | Person Name | Contribution |
 |---|---|
-| Katha Patel | Monitoring engine and demo services — HTTP monitors, monitor decorators, demo endpoints, normalization, unit tests (Factory Method, Abstract Factory, Decorator) |
-| Ashwin S Thankachan | Health evaluation and lifecycle — threshold strategies, state transitions, recovery logic, singleton monitoring engine and alert dispatcher, unit tests (Strategy, State, Singleton) |
-| Meet Patel | Processing and alert workflow — processing handlers, alerts, acknowledgement, persistence tests (Chain of Responsibility, Command, Simple Factory) |
-| Pavithra Prasad | React dashboard, event updates, and service registration — dashboard, service/alert views, API integration, service builder, UI tests (Observer, MVC, Builder) |
+| Katha Patel | Monitoring engine and demo services — HTTP monitors, monitor creators, response adapters, monitor decorators, demo endpoints, and unit tests (Factory Method, Adapter, Decorator) |
+| Ashwin S Thankachan | Health evaluation and lifecycle — threshold strategies, controlled state transitions, recovery logic, and unit tests (Strategy, State) |
+| Meet Patel | Processing and alert workflow — processing handlers, alert acknowledgement and resolution commands, persistence, and tests (Chain of Responsibility, Command) |
+| Pavithra Prasad | React dashboard and service registration — dashboard, service and alert views, event updates, API integration, and UI tests (Observer, MVC) |
 
 ## 9. GitHub Repository
 **Repository URL:** https://github.com/KathaPatel29/csye6300-summer26-group3-final-project
+
+**Repository access:** All four team members and TA `vaibhavsingh97` must be added as collaborators before submission.
