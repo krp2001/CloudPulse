@@ -14,9 +14,9 @@ and displays everything through a React dashboard.
 
 | Member | Area |
 |---|---|
-| Katha Patel | Monitoring engine & demo services (Factory Method, Adapter, Decorator) |
+| Katha Patel | Monitoring engine & demo services (Factory Method, Abstract Factory, Decorator) |
 | Ashwin S Thankachan | Health evaluation & lifecycle (Strategy, State, Singleton) |
-| Meet Patel | Processing & alert workflow (Chain of Responsibility, Command, Facade) |
+| Meet Patel | Processing & alert workflow (Chain of Responsibility, Command, Simple Factory) |
 | Pavithra Prasad | React dashboard & service registration (Observer, MVC, Builder) |
 
 ## Tech Stack
