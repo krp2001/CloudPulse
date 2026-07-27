@@ -10,10 +10,7 @@ import java.time.Instant;
 import java.util.NoSuchElementException;
 import java.util.UUID;
 
-/**
- * Marks an alert as {@link AlertStatus#ACKNOWLEDGED}, recording who acknowledged it and
- * when. Demonstrates the Command pattern producing an auditable record of a user action.
- */
+// Marks an alert as ACKNOWLEDGED and records who did it and when.
 public class AcknowledgeAlertCommand implements MonitoringCommand {
 
     private static final Logger log = LoggerFactory.getLogger(AcknowledgeAlertCommand.class);

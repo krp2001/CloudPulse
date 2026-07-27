@@ -8,10 +8,7 @@ import org.slf4j.LoggerFactory;
 import java.util.NoSuchElementException;
 import java.util.UUID;
 
-/**
- * Disables monitoring for a service, so the scheduler stops checking it (useful during
- * planned maintenance, or in the demo to pause a service without deleting it).
- */
+// Turns monitoring off for a service (for maintenance, or to pause it in the demo).
 public class DisableMonitoringCommand implements MonitoringCommand {
 
     private static final Logger log = LoggerFactory.getLogger(DisableMonitoringCommand.class);

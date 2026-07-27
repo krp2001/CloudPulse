@@ -2,35 +2,25 @@ package com.cloudpulse.handler;
 
 import com.cloudpulse.model.HealthCheckResult;
 
-/**
- * Chain of Responsibility — base class.
- *
- * <p>Each concrete handler performs ONE step of processing a {@link HealthCheckResult}
- * and then decides whether to forward the result to the next handler via
- * {@link #passToNext(HealthCheckResult)}. This keeps every processing stage small,
- * independent, and easy to test in isolation.</p>
- *
- * <p>Pipeline order (see {@link HealthCheckProcessor}):
- * validate &rarr; availability &rarr; latency &rarr; status change &rarr; alert.</p>
- */
+// Base class for the Chain of Responsibility.
+// Each handler does one step of processing a HealthCheckResult and then
+// passes it to the next handler in the chain (or stops).
 public abstract class ResultHandler {
 
-    /** The next handler in the chain, or {@code null} if this is the last one. */
+    // The next handler in the chain, or null if this is the last one.
     protected ResultHandler next;
 
-    /**
-     * Links {@code next} after this handler and returns {@code next} so links can be
-     * written fluently: {@code a.setNext(b).setNext(c)}.
-     */
+    // Links the next handler and returns it, so calls can be chained like
+    // a.setNext(b).setNext(c).
     public ResultHandler setNext(ResultHandler next) {
         this.next = next;
         return next;
     }
 
-    /** Perform this handler's step. Implementations call {@link #passToNext} to continue. */
+    // Each handler puts its own step here.
     public abstract void handle(HealthCheckResult result);
 
-    /** Forward the result to the next handler if one is linked. */
+    // Passes the result to the next handler if there is one.
     protected void passToNext(HealthCheckResult result) {
         if (next != null) {
             next.handle(result);

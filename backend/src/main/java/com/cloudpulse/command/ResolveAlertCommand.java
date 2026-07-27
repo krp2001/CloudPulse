@@ -10,11 +10,8 @@ import java.time.Instant;
 import java.util.NoSuchElementException;
 import java.util.UUID;
 
-/**
- * Marks an alert as {@link AlertStatus#RESOLVED}, recording when it was resolved.
- * Used when an operator manually clears an alert (automatic resolution on recovery is
- * handled by {@code AlertCreationHandler}).
- */
+// Marks an alert as RESOLVED and records when. Used when someone clears an alert
+// by hand (alerts are also auto-resolved on recovery by AlertCreationHandler).
 public class ResolveAlertCommand implements MonitoringCommand {
 
     private static final Logger log = LoggerFactory.getLogger(ResolveAlertCommand.class);

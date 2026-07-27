@@ -11,18 +11,11 @@ import org.slf4j.LoggerFactory;
 
 import java.time.Instant;
 
-/**
- * Runs one health check for a single service and processes the outcome:
- * <ol>
- *   <li>ask the {@link ServiceMonitor} to check the service,</li>
- *   <li>push the result through the {@link HealthCheckProcessor} chain
- *       (which records status changes and raises/resolves alerts),</li>
- *   <li>persist the result and stamp the service's {@code lastCheckedAt}.</li>
- * </ol>
- *
- * <p>This command is the bridge between Katha's monitoring engine and this milestone's
- * processing chain, and is what the scheduler / "Run check now" button will invoke.</p>
- */
+// Runs one health check for a service:
+//   1. ask the monitor to check it
+//   2. send the result through the processing chain (status change + alerts)
+//   3. save the result and update when the service was last checked
+// This is what the scheduler or a "run check now" button will call.
 public class RunHealthCheckCommand implements MonitoringCommand {
 
     private static final Logger log = LoggerFactory.getLogger(RunHealthCheckCommand.class);
@@ -50,10 +43,10 @@ public class RunHealthCheckCommand implements MonitoringCommand {
         HealthCheckResult result = monitor.check(service);
         result.setService(service);
 
-        // Run the result through the processing chain (status change + alerting)...
+        // Run the result through the processing chain (status change + alerts).
         processor.process(result);
 
-        // ...then persist the raw result and update when the service was last checked.
+        // Save the result and update the last-checked time.
         resultRepository.save(result);
         service.setLastCheckedAt(Instant.now());
         serviceRepository.save(service);

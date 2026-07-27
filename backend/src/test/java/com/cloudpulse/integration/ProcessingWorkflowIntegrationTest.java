@@ -27,16 +27,12 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/**
- * End-to-end integration test for Meet's processing &amp; alert workflow.
- *
- * <p>Unlike the fast unit tests, this boots the <b>real</b> Spring context (H2 database,
- * real Spring Data repositories, and the real {@link HealthCheckProcessor} chain) and
- * drives a {@link RunHealthCheckCommand} through a full lifecycle:
- * {@code HEALTHY -> DEGRADED -> DOWN -> RECOVERED}, then acknowledges and resolves an
- * alert. Run it to watch the chain work against an actual database — the handler and
- * command log lines print to the console as each step runs.</p>
- */
+// End-to-end test for the processing and alert workflow.
+// Unlike the unit tests, this boots the real Spring context (H2 database, real
+// repositories, real HealthCheckProcessor chain) and runs a RunHealthCheckCommand
+// through a full lifecycle: HEALTHY -> DEGRADED -> DOWN -> back to HEALTHY, then
+// acknowledges and resolves an alert. Run it to watch the chain work against a
+// real database - the handler and command log lines print to the console.
 @SpringBootTest
 class ProcessingWorkflowIntegrationTest {
 
@@ -51,7 +47,7 @@ class ProcessingWorkflowIntegrationTest {
     @Autowired
     private StatusEventRepository statusEventRepository;
 
-    /** A monitor whose responses are scripted, so we can simulate a service degrading and recovering. */
+    // A monitor with scripted responses, so we can fake a service getting slow and then recovering.
     private static class ScriptedMonitor implements ServiceMonitor {
         private final Deque<HealthCheckResult> scripted = new ArrayDeque<>();
 
@@ -105,7 +101,7 @@ class ProcessingWorkflowIntegrationTest {
         assertTrue(alerts.stream().allMatch(a -> a.getStatus() == AlertStatus.RESOLVED));
         System.out.println(">> alerts raised: " + alerts.size() + " (both auto-resolved on recovery)");
 
-        // --- Exercise the alert commands: force a fresh outage so there is an OPEN alert. ---
+        // now cause another outage so we have an open alert to acknowledge and resolve
         monitor.enqueue(false, 0, 5000);
         new RunHealthCheckCommand(payment, monitor, processor, resultRepository, serviceRepository)
                 .execute();

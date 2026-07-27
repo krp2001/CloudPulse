@@ -3,14 +3,9 @@ package com.cloudpulse.handler;
 import com.cloudpulse.model.HealthCheckResult;
 import com.cloudpulse.model.ServiceStatus;
 
-/**
- * Stage 2 — decide availability.
- *
- * <p>If the service could not be reached, or it answered with an HTTP error status
- * ({@code >= 400}), it is considered {@link ServiceStatus#DOWN}. The result is still
- * forwarded down the chain so the status-change and alert stages can react to the
- * outage — only the latency stage is effectively skipped (see {@link LatencyHandler}).</p>
- */
+// Step 2: check if the service is available.
+// If it could not be reached, or replied with an HTTP error (400 or higher),
+// mark it DOWN. We still pass it on so the later steps can raise an alert.
 public class AvailabilityHandler extends ResultHandler {
 
     @Override
