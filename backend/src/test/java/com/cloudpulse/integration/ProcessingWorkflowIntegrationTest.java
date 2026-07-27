@@ -19,6 +19,7 @@ import com.cloudpulse.repository.StatusEventRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.context.TestPropertySource;
 
 import java.util.ArrayDeque;
 import java.util.Deque;
@@ -34,6 +35,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 // HEALTHY -> DEGRADED -> DOWN -> RECOVERED -> HEALTHY, then acknowledges and
 // resolves an alert. Run it to watch the chain work against a real database.
 @SpringBootTest
+@TestPropertySource(properties = "cloudpulse.scheduler.enabled=false")
 class ProcessingWorkflowIntegrationTest {
 
     @Autowired
