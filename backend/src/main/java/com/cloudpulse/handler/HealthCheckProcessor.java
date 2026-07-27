@@ -7,14 +7,8 @@ import com.cloudpulse.repository.StatusEventRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/**
- * Assembles the Chain of Responsibility once and exposes a single entry point for
- * processing a {@link HealthCheckResult}.
- *
- * <p>Wiring order: validate &rarr; availability &rarr; latency &rarr; status change
- * &rarr; alert. Registered as a Spring {@code @Service} so it can be injected wherever
- * a health check is run (e.g. {@code RunHealthCheckCommand}).</p>
- */
+// Builds the handler chain once and gives one entry point to run it.
+// Chain order: validation -> availability -> latency -> status change -> alert.
 @Service
 public class HealthCheckProcessor {
 
@@ -31,16 +25,8 @@ public class HealthCheckProcessor {
         this.chainHead = validation;
     }
 
-    /**
-     * Push a freshly produced health-check result through the processing chain.
-     *
-     * <p>Runs in a single transaction so the chain's writes (status event, updated
-     * service status, and alert changes) commit all-or-nothing. This matters because
-     * {@link StatusChangeHandler} suppresses duplicate events once a change is recorded —
-     * without one transaction, a failure after the status update but before the alert
-     * write would leave the service marked changed but with no alert, and it would never
-     * be retried.</p>
-     */
+    // Runs the whole chain in one transaction, so the status event, the updated
+    // service status, and the alert are all saved together or not at all.
     @Transactional
     public void process(HealthCheckResult result) {
         chainHead.handle(result);

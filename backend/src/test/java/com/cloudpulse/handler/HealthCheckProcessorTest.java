@@ -20,10 +20,8 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
-/**
- * End-to-end tests for the Chain of Responsibility, exercised through
- * {@link HealthCheckProcessor} so all five handlers run wired together.
- */
+// Tests for the whole Chain of Responsibility, run through HealthCheckProcessor
+// so all five handlers work together.
 class HealthCheckProcessorTest {
 
     private AlertRepository alertRepository;

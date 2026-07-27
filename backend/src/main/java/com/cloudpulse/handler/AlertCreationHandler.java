@@ -13,22 +13,12 @@ import org.slf4j.LoggerFactory;
 import java.time.Instant;
 import java.util.List;
 
-/**
- * Stage 5 — turn a confirmed status transition into alerting action.
- *
- * <ul>
- *   <li>{@code DOWN} &rarr; raise a {@link Severity#CRITICAL} alert</li>
- *   <li>{@code DEGRADED} &rarr; raise a {@link Severity#WARNING} alert</li>
- *   <li>{@code HEALTHY} / {@code RECOVERED} &rarr; the service is back, so resolve its
- *       still-open alerts</li>
- * </ul>
- *
- * <p>This stage is only reached when {@link StatusChangeHandler} confirmed the status
- * actually changed. To keep the picture accurate, raising a new alert first resolves any
- * previous still-open alert for the service — so a service always has <b>at most one</b>
- * active alert reflecting its current state, even when it flips between DOWN and DEGRADED
- * without fully recovering in between.</p>
- */
+// Step 5: turn a status change into an alert action.
+//   DOWN     -> raise a CRITICAL alert
+//   DEGRADED -> raise a WARNING alert
+//   HEALTHY  -> service is back, so resolve its open alerts
+// Before raising a new alert we resolve the old one, so a service only ever
+// keeps one open alert that matches its current state.
 public class AlertCreationHandler extends ResultHandler {
 
     private static final Logger log = LoggerFactory.getLogger(AlertCreationHandler.class);
@@ -50,24 +40,20 @@ public class AlertCreationHandler extends ResultHandler {
             case DEGRADED -> supersedeWithNewAlert(service, Severity.WARNING,
                     service.getName() + " is DEGRADED (" + result.getResponseTimeMs() + "ms)");
             case HEALTHY, RECOVERED -> resolveOpenAlerts(service);
-            default -> { /* UNKNOWN — no alerting action */ }
+            default -> { /* UNKNOWN - no alert */ }
         }
 
         passToNext(result);
     }
 
-    /**
-     * Resolve any alert left open from a previous unhealthy state, then raise a fresh
-     * alert of the given severity. This keeps a service down to a single active alert
-     * that always reflects its current condition.
-     */
+    // Resolve any old open alert first, then raise a new one of the given severity.
     private void supersedeWithNewAlert(MonitoredService service, Severity severity, String message) {
         resolveOpenAlerts(service);
         alertRepository.save(new Alert(service, severity, message));
         log.warn("{} alert raised: {}", severity, message);
     }
 
-    /** Resolve every not-yet-resolved alert for a service (on recovery, or before superseding). */
+    // Mark all not-yet-resolved alerts for this service as RESOLVED.
     private void resolveOpenAlerts(MonitoredService service) {
         List<Alert> alerts = alertRepository.findByService_IdOrderByCreatedAtDesc(service.getId());
         int resolved = 0;

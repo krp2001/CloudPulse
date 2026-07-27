@@ -8,9 +8,7 @@ import org.slf4j.LoggerFactory;
 import java.util.NoSuchElementException;
 import java.util.UUID;
 
-/**
- * Enables scheduled monitoring for a service, so the scheduler resumes checking it.
- */
+// Turns monitoring on for a service so the scheduler checks it again.
 public class EnableMonitoringCommand implements MonitoringCommand {
 
     private static final Logger log = LoggerFactory.getLogger(EnableMonitoringCommand.class);
