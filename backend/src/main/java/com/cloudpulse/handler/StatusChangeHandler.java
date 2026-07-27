@@ -1,5 +1,6 @@
 package com.cloudpulse.handler;
 
+import com.cloudpulse.lifecycle.ServiceStateMachine;
 import com.cloudpulse.model.HealthCheckResult;
 import com.cloudpulse.model.MonitoredService;
 import com.cloudpulse.model.ServiceStatus;
@@ -12,29 +13,37 @@ import org.slf4j.LoggerFactory;
 // Step 4: check if the status actually changed since the last check.
 // If it did not change, stop here (this stops the same alert being raised on
 // every check). If it changed, save a StatusEvent and update the service.
-// NOTE: deciding the "next" state (like DOWN -> HEALTHY becoming RECOVERED)
-// will later be handled by Ashwin's State pattern. For now we just record it.
 public class StatusChangeHandler extends ResultHandler {
 
     private static final Logger log = LoggerFactory.getLogger(StatusChangeHandler.class);
 
     private final StatusEventRepository statusEventRepository;
     private final MonitoredServiceRepository monitoredServiceRepository;
+    private final ServiceStateMachine stateMachine;
 
     public StatusChangeHandler(StatusEventRepository statusEventRepository,
-                               MonitoredServiceRepository monitoredServiceRepository) {
+                               MonitoredServiceRepository monitoredServiceRepository,
+                               ServiceStateMachine stateMachine) {
         this.statusEventRepository = statusEventRepository;
         this.monitoredServiceRepository = monitoredServiceRepository;
+        this.stateMachine = stateMachine;
     }
 
     @Override
     public void handle(HealthCheckResult result) {
         MonitoredService service = result.getService();
         ServiceStatus previous = service.getCurrentStatus();
-        ServiceStatus current = result.getEvaluatedStatus();
+        ServiceStatus observed = result.getEvaluatedStatus();
 
-        // No change -> nothing to record or alert on.
-        if (current == null || current == previous) {
+        if (observed == null) {
+            return;
+        }
+
+        ServiceStatus current = stateMachine.transition(previous, observed);
+        result.setEvaluatedStatus(current);
+
+        // No lifecycle change means no event or duplicate alert.
+        if (current == previous) {
             return;
         }
 
