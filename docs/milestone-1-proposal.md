@@ -13,6 +13,7 @@
 ## 2. Project Topic/Name
 **CloudPulse - Cloud Service Health Monitoring and Alert Dashboard**
 
+
 CloudPulse is a full-stack Java application that monitors the availability and response time of application services. It is intentionally a student-scale observability project rather than a replacement for commercial platforms such as Datadog or New Relic.
 
 ## 3. Problem Statement
