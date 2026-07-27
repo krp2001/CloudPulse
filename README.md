@@ -26,50 +26,56 @@ and displays everything through a React dashboard.
 - **Data & Infra:** PostgreSQL, Docker Compose
 - **Testing & Docs:** JUnit 5, Mockito, Spring Boot integration tests, OpenAPI/Swagger
 
-## Planned Project Structure
+## Project Structure
 
 ```
 csye6300-summer26-group3-final-project/
 ├─ docs/               # Milestone proposals, diagrams
-├─ backend/            # Spring Boot API (Maven)
-├─ frontend/           # React + TypeScript + Vite dashboard
+├─ backend/            # Spring Boot API (Maven, includes ./mvnw)
 ├─ demo-services/      # Three minimal Spring Boot services used for demos
-└─ docker-compose.yml  # Local PostgreSQL (and optional packaging)
+│  ├─ demo-standard/   # {"status":"UP", "responseTimeMs": ...} shape, port 8081
+│  ├─ demo-legacy/      # {"result":"ok", "latency": ...} shape, port 8082
+│  └─ demo-flaky/       # randomly slow / down / healthy, port 8083
+├─ frontend/           # React + TypeScript + Vite dashboard (not started yet)
+└─ docker-compose.yml  # Local PostgreSQL (not added yet)
 ```
 
-> Not all directories exist yet — the project is under active development toward
-> Milestone 2. See [`docs/milestone-1-proposal.md`](docs/milestone-1-proposal.md)
-> for the full plan, UML/ER diagrams, and design patterns.
+> `frontend/` and `docker-compose.yml` don't exist yet — the project is under
+> active development toward Milestone 2. See
+> [`docs/milestone-1-proposal.md`](docs/milestone-1-proposal.md) for the full
+> plan, UML/ER diagrams, and design patterns.
 
 ## Getting Started
 
-> These steps describe the intended setup. Some components are still being built.
-
 ### Prerequisites
-- JDK 22
-- Node.js 18+ and npm
-- Docker & Docker Compose (for PostgreSQL)
+- JDK 22 (or later)
+- That's it — you do **not** need Maven installed. Every module
+  (`backend/`, each `demo-services/*`) includes its own wrapper
+  (`./mvnw` on macOS/Linux, `mvnw.cmd` on Windows), which downloads the
+  correct Maven version on first run.
 
-### 1. Start the database
-```bash
-docker compose up -d
-```
-
-### 2. Run the backend
+### 1. Run the backend
 ```bash
 cd backend
 ./mvnw spring-boot:run
 ```
+Runs against an in-memory H2 database by default (`dev` profile) — no
+Postgres or Docker required to try it locally.
+- API: `http://localhost:8080`
+- H2 console: `http://localhost:8080/h2-console`
+- Swagger UI: `http://localhost:8080/swagger-ui.html`
 
-### 3. Run the frontend
+### 2. (Optional) Run a demo service to see monitoring in action
+Each demo service exposes a `/health` endpoint the backend's `HttpServiceMonitor`
+can poll. Start whichever ones you want to test against, each in its own terminal:
 ```bash
-cd frontend
-npm install
-npm run dev
+cd demo-services/demo-standard && ./mvnw spring-boot:run   # port 8081
+cd demo-services/demo-legacy   && ./mvnw spring-boot:run   # port 8082
+cd demo-services/demo-flaky    && ./mvnw spring-boot:run   # port 8083
 ```
 
-The dashboard will be available at the URL printed by Vite (typically
-`http://localhost:5173`).
+### 3. Frontend
+Not implemented yet — coming in a later milestone.
 
 ## Documentation
 
