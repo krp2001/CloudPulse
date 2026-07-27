@@ -1,5 +1,14 @@
 package com.cloudpulse.handler;
 
+import com.cloudpulse.evaluation.HealthEvaluationService;
+import com.cloudpulse.evaluation.NormalHealthStrategy;
+import com.cloudpulse.evaluation.StrictHealthStrategy;
+import com.cloudpulse.lifecycle.DegradedState;
+import com.cloudpulse.lifecycle.DownState;
+import com.cloudpulse.lifecycle.HealthyState;
+import com.cloudpulse.lifecycle.RecoveredState;
+import com.cloudpulse.lifecycle.ServiceStateMachine;
+import com.cloudpulse.lifecycle.UnknownState;
 import com.cloudpulse.model.Alert;
 import com.cloudpulse.model.AlertStatus;
 import com.cloudpulse.model.HealthCheckResult;
@@ -35,7 +44,21 @@ class HealthCheckProcessorTest {
         statusEventRepository = mock(StatusEventRepository.class);
         monitoredServiceRepository = mock(MonitoredServiceRepository.class);
         processor = new HealthCheckProcessor(
-                statusEventRepository, monitoredServiceRepository, alertRepository);
+                statusEventRepository,
+                monitoredServiceRepository,
+                alertRepository,
+                new HealthEvaluationService(List.of(
+                        new NormalHealthStrategy(),
+                        new StrictHealthStrategy()
+                )),
+                new ServiceStateMachine(List.of(
+                        new UnknownState(),
+                        new HealthyState(),
+                        new DegradedState(),
+                        new DownState(),
+                        new RecoveredState()
+                ))
+        );
     }
 
     private MonitoredService serviceWithStatus(ServiceStatus status) {
@@ -107,7 +130,7 @@ class HealthCheckProcessorTest {
 
         processor.process(resultFor(service, true, 200, 100));
 
-        assertEquals(ServiceStatus.HEALTHY, service.getCurrentStatus());
+        assertEquals(ServiceStatus.RECOVERED, service.getCurrentStatus());
         assertEquals(AlertStatus.RESOLVED, open.getStatus());
         assertNotNull(open.getResolvedAt());
         verify(alertRepository).save(open);

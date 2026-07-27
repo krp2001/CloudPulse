@@ -30,9 +30,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 // End-to-end test for the processing and alert workflow.
 // Unlike the unit tests, this boots the real Spring context (H2 database, real
 // repositories, real HealthCheckProcessor chain) and runs a RunHealthCheckCommand
-// through a full lifecycle: HEALTHY -> DEGRADED -> DOWN -> back to HEALTHY, then
-// acknowledges and resolves an alert. Run it to watch the chain work against a
-// real database - the handler and command log lines print to the console.
+// through a full lifecycle:
+// HEALTHY -> DEGRADED -> DOWN -> RECOVERED -> HEALTHY, then acknowledges and
+// resolves an alert. Run it to watch the chain work against a real database.
 @SpringBootTest
 class ProcessingWorkflowIntegrationTest {
 
@@ -67,14 +67,15 @@ class ProcessingWorkflowIntegrationTest {
         MonitoredService payment = serviceRepository.save(
                 new MonitoredService("Payment", "http://localhost:8081/health", MonitorType.MOCK));
 
-        // Script four checks: fast, slow, unreachable, fast-again.
+        // Script five checks: fast, slow, unreachable, then two healthy checks.
         ScriptedMonitor monitor = new ScriptedMonitor();
         monitor.enqueue(true, 200, 120);    // healthy
         monitor.enqueue(true, 200, 1500);   // slow  -> degraded
         monitor.enqueue(false, 0, 5000);    // gone  -> down
-        monitor.enqueue(true, 200, 130);    // back  -> healthy (recovery)
+        monitor.enqueue(true, 200, 130);    // back  -> recovered
+        monitor.enqueue(true, 200, 110);    // stable -> healthy
 
-        for (int i = 1; i <= 4; i++) {
+        for (int i = 1; i <= 5; i++) {
             new RunHealthCheckCommand(payment, monitor, processor, resultRepository, serviceRepository)
                     .execute();
             ServiceStatus now = serviceRepository.findById(payment.getId()).orElseThrow().getCurrentStatus();
@@ -86,13 +87,13 @@ class ProcessingWorkflowIntegrationTest {
                 serviceRepository.findById(payment.getId()).orElseThrow().getCurrentStatus();
         assertEquals(ServiceStatus.HEALTHY, finalStatus);
 
-        // Four checks -> four persisted health-check rows.
-        assertEquals(4, resultRepository.findByService_IdOrderByCheckedAtDesc(payment.getId()).size());
+        // Five checks -> five persisted health-check rows.
+        assertEquals(5, resultRepository.findByService_IdOrderByCheckedAtDesc(payment.getId()).size());
 
-        // Transitions: UNKNOWN->HEALTHY->DEGRADED->DOWN->HEALTHY = 4 status events.
+        // UNKNOWN->HEALTHY->DEGRADED->DOWN->RECOVERED->HEALTHY = 5 events.
         List<StatusEvent> events =
                 statusEventRepository.findByService_IdOrderByOccurredAtDesc(payment.getId());
-        assertEquals(4, events.size());
+        assertEquals(5, events.size());
         System.out.println(">> status events recorded: " + events.size());
 
         // Alerts: one WARNING (degraded) + one CRITICAL (down); both auto-resolved on recovery.
