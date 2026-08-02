@@ -1,6 +1,7 @@
 package com.cloudpulse.observer;
 
 import com.cloudpulse.model.StatusEvent;
+import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -11,6 +12,7 @@ import java.util.List;
  * that react to a health-state transition (dashboard, alerts, history) stay decoupled
  * from whatever produced the event.
  */
+@Component
 public class StatusEventPublisher {
 
     private final List<EventSubscriber> subscribers = new ArrayList<>();
