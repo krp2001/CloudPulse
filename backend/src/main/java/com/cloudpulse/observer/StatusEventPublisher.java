@@ -1,6 +1,8 @@
 package com.cloudpulse.observer;
 
 import com.cloudpulse.model.StatusEvent;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
@@ -15,6 +17,8 @@ import java.util.List;
 @Component
 public class StatusEventPublisher {
 
+    private static final Logger log = LoggerFactory.getLogger(StatusEventPublisher.class);
+
     private final List<EventSubscriber> subscribers = new ArrayList<>();
 
     /** Adds a subscriber that will be notified on every future {@link #publish(StatusEvent)}. */
@@ -22,10 +26,19 @@ public class StatusEventPublisher {
         subscribers.add(subscriber);
     }
 
-    /** Notifies every registered subscriber, in registration order, of the given event. */
+    /**
+     * Notifies every registered subscriber, in registration order, of the given event.
+     * Each subscriber is isolated from the others: one throwing does not stop the rest
+     * from being notified, it is only caught and logged.
+     */
     public void publish(StatusEvent event) {
         for (EventSubscriber subscriber : subscribers) {
-            subscriber.onEvent(event);
+            try {
+                subscriber.onEvent(event);
+            } catch (Exception e) {
+                log.warn("Subscriber {} failed to handle status event {}",
+                        subscriber.getClass().getSimpleName(), event.getId(), e);
+            }
         }
     }
 }

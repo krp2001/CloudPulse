@@ -7,6 +7,9 @@ import com.cloudpulse.model.MonitorType;
 import com.cloudpulse.model.MonitoredService;
 import com.cloudpulse.model.ServiceStatus;
 import com.cloudpulse.model.StatusEvent;
+import com.cloudpulse.observer.AlertObserver;
+import com.cloudpulse.observer.DashboardUpdateObserver;
+import com.cloudpulse.observer.EventHistoryObserver;
 import com.cloudpulse.observer.StatusEventPublisher;
 import com.cloudpulse.repository.MonitoredServiceRepository;
 import com.cloudpulse.repository.StatusEventRepository;
@@ -22,6 +25,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 // Proves the core M3 behavior: StatusChangeHandler notifies the Observer only AFTER the
@@ -39,6 +43,18 @@ class ObserverPublishIntegrationTest {
     private ServiceStateMachine stateMachine;
     @Autowired
     private PlatformTransactionManager transactionManager;
+
+    // The real, Spring-wired publisher with the three observers registered on startup
+    // (via ObserverRegistrar), plus the three observer beans themselves, so we can assert
+    // each one actually received the event.
+    @Autowired
+    private StatusEventPublisher wiredPublisher;
+    @Autowired
+    private DashboardUpdateObserver dashboardUpdateObserver;
+    @Autowired
+    private AlertObserver alertObserver;
+    @Autowired
+    private EventHistoryObserver eventHistoryObserver;
 
     private final List<StatusEvent> received = new ArrayList<>();
     private StatusChangeHandler handler;
@@ -88,5 +104,40 @@ class ObserverPublishIntegrationTest {
         });
 
         assertTrue(received.isEmpty());
+    }
+
+    // Proves the full wiring: a real status change published through the actual Spring bean
+    // reaches all three registered observers AFTER commit. Each observer reads
+    // event.getService().getName() in onEvent(); the service association is @ManyToOne(LAZY),
+    // so if it were an uninitialized proxy here (session already closed after commit) the read
+    // would throw and — thanks to the publisher's per-subscriber isolation — the observer would
+    // silently record nothing. Asserting each observer captured this event by name therefore
+    // also proves no LazyInitializationException occurred.
+    @Test
+    void publishReachesAllThreeObserversAfterCommitWithoutLazyInitException() {
+        // Unique name so we can find this event among any others the shared observers hold.
+        String serviceName = "Inventory-" + java.util.UUID.randomUUID();
+        MonitoredService service = healthyService(serviceName, "http://localhost:8083/health");
+
+        StatusChangeHandler wiredHandler = new StatusChangeHandler(
+                statusEventRepository, serviceRepository, stateMachine, wiredPublisher);
+
+        new TransactionTemplate(transactionManager)
+                .executeWithoutResult(status -> wiredHandler.handle(degradedCheckFor(service)));
+
+        // DashboardUpdateObserver keys by service name — a non-null entry means it read
+        // getName() successfully after commit.
+        StatusEvent dashboardEvent = dashboardUpdateObserver.getLatestStatus(serviceName);
+        assertNotNull(dashboardEvent, "dashboard observer should have recorded the event");
+        assertEquals(ServiceStatus.DEGRADED, dashboardEvent.getNewStatus());
+
+        assertTrue(
+                alertObserver.getTriggeringEvents().stream()
+                        .anyMatch(e -> serviceName.equals(e.getService().getName())),
+                "alert observer should have recorded the DEGRADED transition");
+        assertTrue(
+                eventHistoryObserver.getHistory().stream()
+                        .anyMatch(e -> serviceName.equals(e.getService().getName())),
+                "history observer should have recorded the event");
     }
 }

@@ -3,6 +3,7 @@ package com.cloudpulse.observer;
 import com.cloudpulse.model.StatusEvent;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Component;
 
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -13,6 +14,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * name, which is always set); it does not touch any repository — persistence is owned
  * by the model/repository packages.
  */
+@Component
 public class DashboardUpdateObserver implements EventSubscriber {
 
     private static final Logger log = LoggerFactory.getLogger(DashboardUpdateObserver.class);
