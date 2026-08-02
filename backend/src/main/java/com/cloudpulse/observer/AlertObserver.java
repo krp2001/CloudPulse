@@ -4,6 +4,7 @@ import com.cloudpulse.model.ServiceStatus;
 import com.cloudpulse.model.StatusEvent;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Component;
 
 import java.util.Collections;
 import java.util.List;
@@ -15,6 +16,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
  * events it reacted to for demonstration/testing and does not create or persist
  * {@code Alert} entities — that is owned by the handler/repository packages.
  */
+@Component
 public class AlertObserver implements EventSubscriber {
 
     private static final Logger log = LoggerFactory.getLogger(AlertObserver.class);
