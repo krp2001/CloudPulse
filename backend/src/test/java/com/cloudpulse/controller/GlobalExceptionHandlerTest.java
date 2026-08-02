@@ -5,6 +5,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
+import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.util.UUID;
@@ -17,6 +18,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 // Verifies GlobalExceptionHandler turns a bad request into a consistent 400 ErrorResponse.
 @SpringBootTest
 @AutoConfigureMockMvc
+@TestPropertySource(properties = "cloudpulse.scheduler.enabled=false")
 class GlobalExceptionHandlerTest {
 
     @Autowired
