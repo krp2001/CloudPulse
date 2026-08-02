@@ -3,6 +3,7 @@ package com.cloudpulse.handler;
 import com.cloudpulse.evaluation.HealthEvaluationService;
 import com.cloudpulse.lifecycle.ServiceStateMachine;
 import com.cloudpulse.model.HealthCheckResult;
+import com.cloudpulse.observer.StatusEventPublisher;
 import com.cloudpulse.repository.AlertRepository;
 import com.cloudpulse.repository.MonitoredServiceRepository;
 import com.cloudpulse.repository.StatusEventRepository;
@@ -20,14 +21,16 @@ public class HealthCheckProcessor {
                                 MonitoredServiceRepository monitoredServiceRepository,
                                 AlertRepository alertRepository,
                                 HealthEvaluationService evaluationService,
-                                ServiceStateMachine stateMachine) {
+                                ServiceStateMachine stateMachine,
+                                StatusEventPublisher statusEventPublisher) {
         ResultHandler validation = new ResponseValidationHandler();
         validation.setNext(new AvailabilityHandler())
                   .setNext(new LatencyHandler(evaluationService))
                   .setNext(new StatusChangeHandler(
                           statusEventRepository,
                           monitoredServiceRepository,
-                          stateMachine
+                          stateMachine,
+                          statusEventPublisher
                   ))
                   .setNext(new AlertCreationHandler(alertRepository));
         this.chainHead = validation;
