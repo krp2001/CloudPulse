@@ -37,13 +37,12 @@ csye6300-summer26-group3-final-project/
 │  ├─ demo-legacy/      # {"result":"ok", "latency": ...} shape, port 8082
 │  └─ demo-flaky/       # randomly slow / down / healthy, port 8083
 ├─ frontend/           # React + TypeScript + Vite dashboard (not started yet)
-└─ docker-compose.yml  # Local PostgreSQL (not added yet)
+└─ docker-compose.yml  # Postgres + backend, for a Dockerized local run
 ```
 
-> `frontend/` and `docker-compose.yml` don't exist yet — the project is under
-> active development toward Milestone 2. See
-> [`docs/milestone-1-proposal.md`](docs/milestone-1-proposal.md) for the full
-> plan, UML/ER diagrams, and design patterns.
+> `frontend/` doesn't exist yet — the project is under active development
+> toward Milestone 3. See [`docs/milestone-1-proposal.md`](docs/milestone-1-proposal.md)
+> for the full plan, UML/ER diagrams, and design patterns.
 
 ## Getting Started
 
@@ -76,6 +75,18 @@ cd demo-services/demo-flaky    && ./mvnw spring-boot:run   # port 8083
 
 ### 3. Frontend
 Not implemented yet — coming in a later milestone.
+
+### 4. (Alternative) Run everything with Docker Compose
+This builds the backend image and starts it alongside PostgreSQL, using the
+`docker` Spring profile instead of the in-memory H2 database:
+```bash
+docker compose up --build
+```
+- API: `http://localhost:8080`
+- PostgreSQL: `localhost:5432` (db `cloudpulse`, user/pass `cloudpulse`/`cloudpulse`)
+
+Stop everything with `docker compose down` (add `-v` to also drop the
+Postgres data volume).
 
 ## Documentation
 

@@ -17,6 +17,7 @@ import com.cloudpulse.model.MonitoredService;
 import com.cloudpulse.model.ServiceStatus;
 import com.cloudpulse.model.Severity;
 import com.cloudpulse.model.StatusEvent;
+import com.cloudpulse.observer.StatusEventPublisher;
 import com.cloudpulse.repository.AlertRepository;
 import com.cloudpulse.repository.MonitoredServiceRepository;
 import com.cloudpulse.repository.StatusEventRepository;
@@ -57,7 +58,8 @@ class HealthCheckProcessorTest {
                         new DegradedState(),
                         new DownState(),
                         new RecoveredState()
-                ))
+                )),
+                new StatusEventPublisher()
         );
     }
 
