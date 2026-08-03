@@ -38,6 +38,12 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return build(HttpStatus.BAD_REQUEST, e.getMessage());
     }
 
+    // A delete (or similar) was blocked because the resource still has related records.
+    @ExceptionHandler(ServiceHasHistoryException.class)
+    public ResponseEntity<ErrorResponse> handleServiceHasHistory(ServiceHasHistoryException e) {
+        return build(HttpStatus.CONFLICT, e.getMessage());
+    }
+
     // Anything genuinely unexpected: log it (so it's diagnosable) and return a generic
     // 500 without leaking internals.
     @ExceptionHandler(Exception.class)
