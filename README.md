@@ -36,12 +36,13 @@ csye6300-summer26-group3-final-project/
 │  ├─ demo-standard/   # {"status":"UP", "responseTimeMs": ...} shape, port 8081
 │  ├─ demo-legacy/      # {"result":"ok", "latency": ...} shape, port 8082
 │  └─ demo-flaky/       # randomly slow / down / healthy, port 8083
-├─ frontend/           # React + TypeScript + Vite dashboard (not started yet)
+├─ frontend/           # React + TypeScript + Vite dashboard (service management UI)
 └─ docker-compose.yml  # Postgres + backend, for a Dockerized local run
 ```
 
-> `frontend/` doesn't exist yet — the project is under active development
-> toward Milestone 3. See [`docs/milestone-1-proposal.md`](docs/milestone-1-proposal.md)
+> Alert and event-history views, browser-level frontend tests, and a
+> frontend service in `docker-compose.yml` are still planned for the final
+> submission. See [`docs/milestone-1-proposal.md`](docs/milestone-1-proposal.md)
 > for the full plan, UML/ER diagrams, and design patterns.
 
 ## Getting Started
@@ -74,7 +75,17 @@ cd demo-services/demo-flaky    && ./mvnw spring-boot:run   # port 8083
 ```
 
 ### 3. Frontend
-Not implemented yet — coming in a later milestone.
+```bash
+cd frontend
+npm install
+npm run dev
+```
+- Dashboard: `http://localhost:5173` (talks to the backend at `http://localhost:8080`)
+- Currently supports: viewing the service list, summary cards, and status
+  badges, and registering/editing/deleting services.
+- Not yet in the UI (use Swagger for these until the final submission):
+  manual checks, enable/disable, evaluation-policy changes, alert
+  acknowledge/resolve, and health-check/status-event history.
 
 ### 4. (Alternative) Run everything with Docker Compose
 This builds the backend image and starts it alongside PostgreSQL, using the
@@ -92,6 +103,10 @@ Postgres data volume).
 
 - [Milestone 1 Proposal](docs/milestone-1-proposal.md) — problem statement,
   ER diagram, and the design patterns implemented in this project.
+- [Milestone 2 Progress Update](docs/CloudPulse_Milestone2.md) and
+  [Design Document — Milestone 2](docs/DesignDocument_Milestone2.pdf)
+- [Milestone 3 Progress Update](docs/CloudPulse_Milestone3.pdf) and
+  [Design Document — Milestone 3](docs/DesignDocument_Milestone3.pdf)
 
 ## Repository
 
