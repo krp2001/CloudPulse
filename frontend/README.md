@@ -37,6 +37,5 @@ src/
 
 ## Current scope
 
-The only page implemented is the service list (`GET /api/services`), with
-loading and error states. Alerts, service registration, and enable/disable
-actions are wired up in `src/api/` but not yet used in the UI.
+
+The dashboard shows the service list (`GET /api/services`) with status summary cards, colored status badges, and loading/error/empty states. Full service management is implemented in the UI: register, edit, and delete services (delete is blocked with a clear message when a service has monitoring history). Alerts are wired up in `src/api/` but not yet surfaced in the UI.
