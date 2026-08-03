@@ -1,7 +1,9 @@
 package com.cloudpulse.controller;
 
+import com.cloudpulse.model.HealthCheckResult;
 import com.cloudpulse.model.MonitorType;
 import com.cloudpulse.model.MonitoredService;
+import com.cloudpulse.repository.HealthCheckResultRepository;
 import com.cloudpulse.repository.MonitoredServiceRepository;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
@@ -14,8 +16,10 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import java.util.UUID;
 
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -33,6 +37,8 @@ class ServiceControllerTest {
     private MockMvc mockMvc;
     @Autowired
     private MonitoredServiceRepository serviceRepository;
+    @Autowired
+    private HealthCheckResultRepository resultRepository;
     @Autowired
     private ObjectMapper objectMapper;
 
@@ -66,6 +72,73 @@ class ServiceControllerTest {
     void runCheck_unknownService_returns404() throws Exception {
         mockMvc.perform(post("/api/services/{id}/check", UUID.randomUUID()))
                 .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void update_changesEditableFields() throws Exception {
+        MonitoredService service = serviceRepository.save(
+                new MonitoredService("Billing", "http://localhost:8081/health", MonitorType.MOCK));
+
+        String body = objectMapper.writeValueAsString(
+                new RegisterServiceRequest("Billing v2", "http://localhost:8090/health", MonitorType.HTTP));
+
+        mockMvc.perform(put("/api/services/{id}", service.getId())
+                        .contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.name").value("Billing v2"))
+                .andExpect(jsonPath("$.healthUrl").value("http://localhost:8090/health"))
+                .andExpect(jsonPath("$.monitorType").value("HTTP"));
+    }
+
+    @Test
+    void update_unknownService_returns404() throws Exception {
+        String body = objectMapper.writeValueAsString(
+                new RegisterServiceRequest("Ghost", "http://localhost:8091/health", MonitorType.MOCK));
+
+        mockMvc.perform(put("/api/services/{id}", UUID.randomUUID())
+                        .contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void delete_removesService() throws Exception {
+        MonitoredService service = serviceRepository.save(
+                new MonitoredService("Temp", "http://localhost:8082/health", MonitorType.MOCK));
+
+        mockMvc.perform(delete("/api/services/{id}", service.getId()))
+                .andExpect(status().isNoContent());
+
+        mockMvc.perform(get("/api/services/{id}", service.getId()))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void delete_unknownService_returns404() throws Exception {
+        // With the local handler removed, 404s now come back as the shared JSON ErrorResponse
+        // (via GlobalExceptionHandler), not a plain-text body.
+        mockMvc.perform(delete("/api/services/{id}", UUID.randomUUID()))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.status").value(404))
+                .andExpect(jsonPath("$.message").exists());
+    }
+
+    @Test
+    void delete_serviceWithHistory_returns409AndKeepsService() throws Exception {
+        MonitoredService service = serviceRepository.save(
+                new MonitoredService("Analytics", "http://localhost:8084/health", MonitorType.MOCK));
+        HealthCheckResult result = new HealthCheckResult(true, 200, 120, "seed");
+        result.setService(service);
+        resultRepository.save(result);
+
+        mockMvc.perform(delete("/api/services/{id}", service.getId()))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.status").value(409))
+                .andExpect(jsonPath("$.message")
+                        .value("Cannot delete a service with monitoring history. Disable it instead."));
+
+        // The service must NOT have been deleted.
+        mockMvc.perform(get("/api/services/{id}", service.getId()))
+                .andExpect(status().isOk());
     }
 
     @Test

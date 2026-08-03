@@ -8,13 +8,16 @@ import com.cloudpulse.model.MonitoredService;
 import com.cloudpulse.monitor.HttpMonitorCreator;
 import com.cloudpulse.monitor.MockMonitorCreator;
 import com.cloudpulse.monitor.ServiceMonitor;
+import com.cloudpulse.repository.AlertRepository;
 import com.cloudpulse.repository.HealthCheckResultRepository;
 import com.cloudpulse.repository.MonitoredServiceRepository;
+import com.cloudpulse.repository.StatusEventRepository;
 import jakarta.validation.Valid;
-import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
@@ -31,17 +34,23 @@ public class ServiceController {
 
     private final MonitoredServiceRepository serviceRepository;
     private final HealthCheckResultRepository resultRepository;
+    private final StatusEventRepository statusEventRepository;
+    private final AlertRepository alertRepository;
     private final HealthCheckProcessor processor;
     private final HttpMonitorCreator httpMonitorCreator;
     private final MockMonitorCreator mockMonitorCreator;
 
     public ServiceController(MonitoredServiceRepository serviceRepository,
                              HealthCheckResultRepository resultRepository,
+                             StatusEventRepository statusEventRepository,
+                             AlertRepository alertRepository,
                              HealthCheckProcessor processor,
                              HttpMonitorCreator httpMonitorCreator,
                              MockMonitorCreator mockMonitorCreator) {
         this.serviceRepository = serviceRepository;
         this.resultRepository = resultRepository;
+        this.statusEventRepository = statusEventRepository;
+        this.alertRepository = alertRepository;
         this.processor = processor;
         this.httpMonitorCreator = httpMonitorCreator;
         this.mockMonitorCreator = mockMonitorCreator;
@@ -62,6 +71,35 @@ public class ServiceController {
         MonitoredService service =
                 new MonitoredService(request.name(), request.healthUrl(), request.monitorType());
         return serviceRepository.save(service);
+    }
+
+    /** Updates an existing service's editable fields (name, health URL, monitor type). */
+    @PutMapping("/{id}")
+    public MonitoredService updateService(@PathVariable UUID id,
+                                          @Valid @RequestBody RegisterServiceRequest request) {
+        MonitoredService service = findServiceOrThrow(id);
+        service.setName(request.name());
+        service.setHealthUrl(request.healthUrl());
+        service.setMonitorType(request.monitorType());
+        return serviceRepository.save(service);
+    }
+
+    @DeleteMapping("/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deleteService(@PathVariable UUID id) {
+        MonitoredService service = findServiceOrThrow(id);
+        if (hasHistory(id)) {
+            throw new ServiceHasHistoryException(
+                    "Cannot delete a service with monitoring history. Disable it instead.");
+        }
+        serviceRepository.delete(service);
+    }
+
+    /** True if the service still has any child records (health-check results, status events, or alerts). */
+    private boolean hasHistory(UUID id) {
+        return !resultRepository.findByService_IdOrderByCheckedAtDesc(id).isEmpty()
+                || !statusEventRepository.findByService_IdOrderByOccurredAtDesc(id).isEmpty()
+                || !alertRepository.findByService_IdOrderByCreatedAtDesc(id).isEmpty();
     }
 
     /** Runs an immediate manual health check via {@link RunHealthCheckCommand} and returns the updated service. */
@@ -96,11 +134,5 @@ public class ServiceController {
             case HTTP -> httpMonitorCreator.createMonitor();
             case MOCK -> mockMonitorCreator.createMonitor();
         };
-    }
-
-    @ExceptionHandler(NoSuchElementException.class)
-    @ResponseStatus(HttpStatus.NOT_FOUND)
-    public String handleNotFound(NoSuchElementException e) {
-        return e.getMessage();
     }
 }
