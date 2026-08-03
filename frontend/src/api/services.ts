@@ -1,4 +1,4 @@
-import { get, post } from './client'
+import { del, get, post, put } from './client'
 import type { MonitoredService, RegisterServiceRequest } from '../types'
 
 // GET /api/services -> ServiceController.listServices
@@ -14,6 +14,16 @@ export function getService(id: string): Promise<MonitoredService> {
 // POST /api/services -> ServiceController.registerService
 export function registerService(request: RegisterServiceRequest): Promise<MonitoredService> {
   return post<MonitoredService>('/services', request)
+}
+
+// PUT /api/services/{id} -> ServiceController.updateService
+export function updateService(id: string, request: RegisterServiceRequest): Promise<MonitoredService> {
+  return put<MonitoredService>(`/services/${id}`, request)
+}
+
+// DELETE /api/services/{id} -> ServiceController.deleteService (204, or 409 if it has history)
+export function deleteService(id: string): Promise<void> {
+  return del<void>(`/services/${id}`)
 }
 
 // POST /api/services/{id}/check -> ServiceController.runCheck
