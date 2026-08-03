@@ -66,7 +66,11 @@ class AlertControllerTest {
 
     @Test
     void acknowledge_unknownAlert_returns404() throws Exception {
+        // 404 now comes back as the shared JSON ErrorResponse (via GlobalExceptionHandler),
+        // not a plain-text body.
         mockMvc.perform(post("/api/alerts/{id}/acknowledge", UUID.randomUUID()))
-                .andExpect(status().isNotFound());
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.status").value(404))
+                .andExpect(jsonPath("$.message").exists());
     }
 }

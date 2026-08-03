@@ -5,14 +5,11 @@ import com.cloudpulse.command.ResolveAlertCommand;
 import com.cloudpulse.model.Alert;
 import com.cloudpulse.model.AlertStatus;
 import com.cloudpulse.repository.AlertRepository;
-import org.springframework.http.HttpStatus;
-import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
@@ -52,14 +49,10 @@ public class AlertController {
         return AlertResponse.from(findAlertOrThrow(id));
     }
 
+    // Thrown when the id doesn't exist; GlobalExceptionHandler turns it into a 404 JSON response
+    // (no local handler here, so alerts use the same error shape as the rest of the API).
     private Alert findAlertOrThrow(UUID id) {
         return alertRepository.findById(id)
                 .orElseThrow(() -> new NoSuchElementException("Alert not found: " + id));
-    }
-
-    @ExceptionHandler(NoSuchElementException.class)
-    @ResponseStatus(HttpStatus.NOT_FOUND)
-    public String handleNotFound(NoSuchElementException e) {
-        return e.getMessage();
     }
 }

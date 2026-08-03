@@ -27,7 +27,7 @@ cloudpulse:
   default-evaluation-strategy: NORMAL
   scheduler:
     enabled: true
-    fixed-delay-ms: 15000
+    sync-delay-ms: 5000
 
 ---
 spring:
@@ -48,4 +48,4 @@ cloudpulse:
   default-evaluation-strategy: NORMAL
   scheduler:
     enabled: true
-    fixed-delay-ms: 15000
+    sync-delay-ms: 5000
