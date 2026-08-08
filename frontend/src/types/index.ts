@@ -44,3 +44,14 @@ export interface AlertResponse {
   acknowledgedBy: string | null
   resolvedAt: string | null
 }
+
+// Mirrors backend/src/main/java/com/cloudpulse/controller/StatusEventResponse.java
+export interface StatusEventResponse {
+  id: string
+  serviceId: string | null
+  serviceName: string | null
+  previousStatus: ServiceStatus
+  newStatus: ServiceStatus
+  reason: string
+  occurredAt: string
+}
