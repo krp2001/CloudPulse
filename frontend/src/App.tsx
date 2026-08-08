@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { AlertList } from './components/AlertList'
+import { ServiceActivity } from './components/ServiceActivity'
 import { ServiceList } from './components/ServiceList'
 
 function App() {
@@ -38,10 +40,18 @@ function App() {
 
       <div className="mx-auto max-w-4xl px-6 pb-16 pt-6">
         <p className="mb-6 text-gray-500">Cloud service health monitoring &amp; alert dashboard</p>
-        <main>
+        <main className="space-y-6">
           <section className="rounded-lg border border-gray-200 bg-white p-6 shadow-sm">
             <h2 className="mb-4 text-xl font-semibold text-gray-900">Services</h2>
             <ServiceList key={refreshKey} />
+          </section>
+          <section className="rounded-lg border border-gray-200 bg-white p-6 shadow-sm">
+            <h2 className="mb-4 text-xl font-semibold text-gray-900">Active Alerts</h2>
+            <AlertList key={refreshKey} />
+          </section>
+          <section className="rounded-lg border border-gray-200 bg-white p-6 shadow-sm">
+            <h2 className="mb-4 text-xl font-semibold text-gray-900">Service Detail</h2>
+            <ServiceActivity key={refreshKey} />
           </section>
         </main>
       </div>
