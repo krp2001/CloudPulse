@@ -1,67 +1,251 @@
-import { useState } from 'react'
-import { AlertList } from './components/AlertList'
-import { ServiceActivity } from './components/ServiceActivity'
-import { ServiceList } from './components/ServiceList'
+import { useEffect, useMemo, useState } from 'react'
+import { AddMonitorWizard } from './components/AddMonitorWizard'
+import { DashboardOverview } from './components/DashboardOverview'
+import { Icon, type IconName } from './components/Icon'
+import { IncidentCenter } from './components/IncidentCenter'
+import { ServiceDetailView } from './components/ServiceDetailView'
+import { ServiceDirectory } from './components/ServiceDirectory'
+import { useDashboardData } from './hooks/useDashboardData'
+import { useFleetInsights } from './hooks/useFleetInsights'
+import type { MetricsWindow } from './types'
+import { formatRefreshAge } from './lib/format'
+
+type AppView = 'overview' | 'services' | 'incidents'
+
+const navigation: { id: AppView; label: string; icon: IconName }[] = [
+  { id: 'overview', label: 'Overview', icon: 'overview' },
+  { id: 'services', label: 'Services', icon: 'services' },
+  { id: 'incidents', label: 'Incidents', icon: 'incidents' },
+]
 
 function App() {
-  const [refreshKey, setRefreshKey] = useState(0)
+  const [view, setView] = useState<AppView>('overview')
+  const [selectedServiceId, setSelectedServiceId] = useState<string | null>(null)
+  const [addMonitorOpen, setAddMonitorOpen] = useState(false)
+  const [mobileNavOpen, setMobileNavOpen] = useState(false)
+  const [currentTime, setCurrentTime] = useState(() => Date.now())
+  const fleetWindow: MetricsWindow = '24h'
+
+  const {
+    services,
+    alerts,
+    error,
+    refreshing,
+    lastUpdated,
+    refresh,
+  } = useDashboardData()
+  const refreshVersion = lastUpdated?.getTime() ?? 0
+  const refreshAgeSeconds = lastUpdated
+    ? Math.max(0, Math.floor((currentTime - lastUpdated.getTime()) / 1_000))
+    : null
+  const refreshStatus = lastUpdated && refreshAgeSeconds !== null
+    ? `${error ? 'Refresh delayed' : 'Live · refreshed'} ${formatRefreshAge(refreshAgeSeconds)}`
+    : 'Connecting…'
+  const { metrics, histories, loading: insightsLoading } = useFleetInsights(
+    services,
+    fleetWindow,
+    refreshVersion,
+  )
+
+  const selectedService = useMemo(
+    () => services?.find((service) => service.id === selectedServiceId) ?? null,
+    [selectedServiceId, services],
+  )
+  const activeIncidentCount = alerts?.filter((alert) => alert.status !== 'RESOLVED').length ?? 0
+
+  useEffect(() => {
+    setCurrentTime(Date.now())
+    const timer = window.setInterval(() => setCurrentTime(Date.now()), 1_000)
+    return () => window.clearInterval(timer)
+  }, [lastUpdated])
+
+  function navigate(nextView: AppView) {
+    setView(nextView)
+    setSelectedServiceId(null)
+    setMobileNavOpen(false)
+  }
+
+  function selectService(serviceId: string) {
+    setSelectedServiceId(serviceId)
+    setMobileNavOpen(false)
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
+  const pageTitle = selectedService
+    ? selectedService.name
+    : view === 'overview'
+      ? 'Operations overview'
+      : view === 'services'
+        ? 'Services'
+        : 'Incidents'
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      <a
-        href="#dashboard-content"
-        className="fixed left-4 top-3 z-50 -translate-y-20 rounded-md bg-blue-700 px-4 py-2 text-sm font-semibold text-white transition-transform focus:translate-y-0"
-      >
-        Skip to dashboard content
-      </a>
-      <header className="sticky top-0 z-10 border-b border-gray-200 bg-white/90 backdrop-blur">
-        <div className="mx-auto flex max-w-4xl items-center justify-between px-4 py-3 sm:px-6">
-          <div className="flex items-center gap-2">
-            <span className="h-2.5 w-2.5 rounded-full bg-blue-500" aria-hidden="true" />
-            <h1 className="text-lg font-bold text-gray-900">CloudPulse</h1>
-          </div>
-          <button
-            type="button"
-            onClick={() => setRefreshKey((key) => key + 1)}
-            aria-controls="dashboard-content"
-            className="flex items-center gap-1.5 rounded-md border border-gray-300 px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50"
-          >
-            <svg
-              className="h-4 w-4"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-              strokeWidth={2}
-              aria-hidden="true"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99"
-              />
-            </svg>
-            Refresh
-          </button>
-        </div>
-      </header>
+    <div className="app-shell">
+      <a href="#main-content" className="skip-link">Skip to main content</a>
 
-      <div className="mx-auto max-w-4xl px-4 pb-16 pt-6 sm:px-6">
-        <p className="mb-6 text-gray-500">Cloud service health monitoring &amp; alert dashboard</p>
-        <main id="dashboard-content" className="space-y-6">
-          <section aria-labelledby="services-heading" className="rounded-lg border border-gray-200 bg-white p-4 shadow-sm sm:p-6">
-            <h2 id="services-heading" className="mb-4 text-xl font-semibold text-gray-900">Services</h2>
-            <ServiceList key={refreshKey} />
-          </section>
-          <section aria-labelledby="alerts-heading" className="rounded-lg border border-gray-200 bg-white p-4 shadow-sm sm:p-6">
-            <h2 id="alerts-heading" className="mb-4 text-xl font-semibold text-gray-900">Active Alerts</h2>
-            <AlertList key={refreshKey} />
-          </section>
-          <section aria-labelledby="service-detail-heading" className="rounded-lg border border-gray-200 bg-white p-4 shadow-sm sm:p-6">
-            <h2 id="service-detail-heading" className="mb-4 text-xl font-semibold text-gray-900">Service Detail</h2>
-            <ServiceActivity key={refreshKey} />
-          </section>
+      <aside className={`sidebar ${mobileNavOpen ? 'sidebar--open' : ''}`}>
+        <div className="brand-lockup">
+          <div className="brand-mark" aria-hidden="true">
+            <span />
+            <span />
+            <span />
+          </div>
+          <div>
+            <strong>CloudPulse</strong>
+            <span>Signal operations</span>
+          </div>
+        </div>
+
+        <nav aria-label="Primary navigation">
+          <p className="sidebar-label">Workspace</p>
+          {navigation.map((item) => (
+            <button
+              type="button"
+              key={item.id}
+              className={view === item.id && !selectedServiceId ? 'nav-item nav-item--active' : 'nav-item'}
+              aria-current={view === item.id && !selectedServiceId ? 'page' : undefined}
+              onClick={() => navigate(item.id)}
+            >
+              <Icon name={item.icon} className="h-[18px] w-[18px]" />
+              <span>{item.label}</span>
+              {item.id === 'incidents' && activeIncidentCount > 0 && (
+                <span className="nav-count">{activeIncidentCount}</span>
+              )}
+            </button>
+          ))}
+        </nav>
+
+        <div className="sidebar-status">
+          <div className="sidebar-status__pulse" aria-hidden="true"><span /></div>
+          <div>
+            <strong>Live monitoring</strong>
+            <span>Refreshes every 15 seconds</span>
+          </div>
+        </div>
+
+        <div className="sidebar-footer">
+          <span className="operator-avatar" aria-hidden="true">AT</span>
+          <div><strong>Operator</strong><span>CloudPulse team</span></div>
+        </div>
+      </aside>
+
+      {mobileNavOpen && (
+        <button
+          type="button"
+          className="mobile-nav-backdrop"
+          aria-label="Close navigation"
+          onClick={() => setMobileNavOpen(false)}
+        />
+      )}
+
+      <div className="app-workspace">
+        <header className="topbar">
+          <div className="topbar__title">
+            <button
+              type="button"
+              className="icon-button topbar__menu"
+              onClick={() => setMobileNavOpen(true)}
+              aria-label="Open navigation"
+            >
+              <Icon name="menu" className="h-5 w-5" />
+            </button>
+            <div>
+              <span className="topbar__breadcrumb">CloudPulse / Production</span>
+              <h1>{pageTitle}</h1>
+            </div>
+          </div>
+          <div className="topbar__actions">
+            <span
+              className={`last-updated ${error ? 'last-updated--delayed' : ''}`}
+              aria-label={refreshStatus}
+              title={lastUpdated ? `Last successful refresh at ${lastUpdated.toLocaleTimeString()}` : undefined}
+            >
+              <span className={`live-dot ${error ? 'live-dot--delayed' : ''}`} aria-hidden="true" />
+              {refreshStatus}
+            </span>
+            <button
+              type="button"
+              className="icon-button"
+              onClick={() => void refresh(true)}
+              disabled={refreshing}
+              aria-label="Refresh dashboard"
+              title="Refresh dashboard"
+            >
+              <Icon name="refresh" className={`h-[18px] w-[18px] ${refreshing ? 'spin' : ''}`} />
+            </button>
+            <button
+              type="button"
+              className="button button--primary"
+              aria-label="Add monitor"
+              onClick={() => setAddMonitorOpen(true)}
+            >
+              <Icon name="plus" className="h-4 w-4" />
+              <span className="topbar__add-label">Add monitor</span>
+            </button>
+          </div>
+        </header>
+
+        <main id="main-content" className="main-content">
+          {error && (
+            <div className="connection-banner" role="alert">
+              <span><Icon name="incidents" className="h-4 w-4" /> Live refresh failed: {error}</span>
+              <button type="button" onClick={() => void refresh(true)}>Try again</button>
+            </div>
+          )}
+
+          {services === null || alerts === null ? (
+            <div className="dashboard-loading" role="status" aria-live="polite">
+              <div className="dashboard-loading__pulse" aria-hidden="true"><span /></div>
+              <h2>Reading the fleet</h2>
+              <p>Loading services, incidents, and recent signals…</p>
+            </div>
+          ) : selectedService ? (
+            <ServiceDetailView
+              service={selectedService}
+              alerts={alerts}
+              refreshVersion={refreshVersion}
+              onBack={() => setSelectedServiceId(null)}
+              onChanged={() => refresh(false)}
+            />
+          ) : view === 'overview' ? (
+            <DashboardOverview
+              services={services}
+              alerts={alerts}
+              metrics={metrics}
+              histories={histories}
+              insightsLoading={insightsLoading}
+              onSelectService={selectService}
+              onAddMonitor={() => setAddMonitorOpen(true)}
+              onShowIncidents={() => navigate('incidents')}
+            />
+          ) : view === 'services' ? (
+            <ServiceDirectory
+              services={services}
+              metrics={metrics}
+              histories={histories}
+              onAddMonitor={() => setAddMonitorOpen(true)}
+              onSelectService={selectService}
+              onChanged={() => refresh(false)}
+            />
+          ) : (
+            <IncidentCenter
+              alerts={alerts}
+              onChanged={() => refresh(false)}
+              onSelectService={selectService}
+            />
+          )}
         </main>
       </div>
+
+      {addMonitorOpen && (
+        <AddMonitorWizard
+          onClose={() => setAddMonitorOpen(false)}
+          onCreated={async (service) => {
+            await refresh(false)
+            setSelectedServiceId(service.id)
+          }}
+        />
+      )}
     </div>
   )
 }
