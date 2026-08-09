@@ -4,6 +4,14 @@ spring:
   profiles:
     active: dev
 
+cloudpulse:
+  http:
+    connect-timeout: 5s
+    request-timeout: 5s
+    max-redirects: 3
+    max-response-bytes: 65536
+    user-agent: CloudPulse/1.0 health monitor
+
 ---
 spring:
   config:
@@ -32,6 +40,9 @@ cloudpulse:
     standard-url: http://localhost:8081/health
     legacy-url: http://localhost:8082/health
     flaky-url: http://localhost:8083/health
+  http:
+    allowed-hosts:
+      - localhost
 
 ---
 spring:
@@ -57,3 +68,8 @@ cloudpulse:
     standard-url: http://demo-standard:8081/health
     legacy-url: http://demo-legacy:8082/health
     flaky-url: http://demo-flaky:8083/health
+  http:
+    allowed-hosts:
+      - demo-standard
+      - demo-legacy
+      - demo-flaky

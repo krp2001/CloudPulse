@@ -47,4 +47,9 @@ class StandardHealthAdapterTest {
     void supports_falseForLegacyShape() {
         assertFalse(adapter.supports("{\"result\":\"ok\",\"latency\":42}"));
     }
+
+    @Test
+    void format_isStandardJson() {
+        assertEquals(HttpResponseFormat.STANDARD_JSON, adapter.format());
+    }
 }

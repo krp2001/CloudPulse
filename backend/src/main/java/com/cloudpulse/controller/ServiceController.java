@@ -5,9 +5,11 @@ import com.cloudpulse.command.EnableMonitoringCommand;
 import com.cloudpulse.command.RunHealthCheckCommand;
 import com.cloudpulse.handler.HealthCheckProcessor;
 import com.cloudpulse.model.MonitoredService;
+import com.cloudpulse.model.MonitorType;
 import com.cloudpulse.monitor.HttpMonitorCreator;
 import com.cloudpulse.monitor.MockMonitorCreator;
 import com.cloudpulse.monitor.ServiceMonitor;
+import com.cloudpulse.monitor.http.SafeUrlValidator;
 import com.cloudpulse.repository.AlertRepository;
 import com.cloudpulse.repository.HealthCheckResultRepository;
 import com.cloudpulse.repository.MonitoredServiceRepository;
@@ -39,6 +41,7 @@ public class ServiceController {
     private final HealthCheckProcessor processor;
     private final HttpMonitorCreator httpMonitorCreator;
     private final MockMonitorCreator mockMonitorCreator;
+    private final SafeUrlValidator safeUrlValidator;
 
     public ServiceController(MonitoredServiceRepository serviceRepository,
                              HealthCheckResultRepository resultRepository,
@@ -46,7 +49,8 @@ public class ServiceController {
                              AlertRepository alertRepository,
                              HealthCheckProcessor processor,
                              HttpMonitorCreator httpMonitorCreator,
-                             MockMonitorCreator mockMonitorCreator) {
+                             MockMonitorCreator mockMonitorCreator,
+                             SafeUrlValidator safeUrlValidator) {
         this.serviceRepository = serviceRepository;
         this.resultRepository = resultRepository;
         this.statusEventRepository = statusEventRepository;
@@ -54,6 +58,7 @@ public class ServiceController {
         this.processor = processor;
         this.httpMonitorCreator = httpMonitorCreator;
         this.mockMonitorCreator = mockMonitorCreator;
+        this.safeUrlValidator = safeUrlValidator;
     }
 
     @GetMapping
@@ -68,6 +73,7 @@ public class ServiceController {
 
     @PostMapping
     public MonitoredService registerService(@Valid @RequestBody RegisterServiceRequest request) {
+        validateHttpTarget(request);
         MonitoredService service =
                 new MonitoredService(request.name(), request.healthUrl(), request.monitorType());
         return serviceRepository.save(service);
@@ -78,6 +84,7 @@ public class ServiceController {
     public MonitoredService updateService(@PathVariable UUID id,
                                           @Valid @RequestBody RegisterServiceRequest request) {
         MonitoredService service = findServiceOrThrow(id);
+        validateHttpTarget(request);
         service.setName(request.name());
         service.setHealthUrl(request.healthUrl());
         service.setMonitorType(request.monitorType());
@@ -100,6 +107,12 @@ public class ServiceController {
         return !resultRepository.findByService_IdOrderByCheckedAtDesc(id).isEmpty()
                 || !statusEventRepository.findByService_IdOrderByOccurredAtDesc(id).isEmpty()
                 || !alertRepository.findByService_IdOrderByCreatedAtDesc(id).isEmpty();
+    }
+
+    private void validateHttpTarget(RegisterServiceRequest request) {
+        if (request.monitorType() == MonitorType.HTTP) {
+            safeUrlValidator.validate(request.healthUrl());
+        }
     }
 
     /** Runs an immediate manual health check via {@link RunHealthCheckCommand} and returns the updated service. */

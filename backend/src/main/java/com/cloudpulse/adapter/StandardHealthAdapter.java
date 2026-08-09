@@ -3,9 +3,11 @@ package com.cloudpulse.adapter;
 import com.cloudpulse.model.HealthCheckResult;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 
 @Component
+@Order(10)
 public class StandardHealthAdapter implements HealthResponseAdapter {
 
     private final ObjectMapper objectMapper = new ObjectMapper();
@@ -32,5 +34,10 @@ public class StandardHealthAdapter implements HealthResponseAdapter {
         } catch (Exception e) {
             return false;
         }
+    }
+
+    @Override
+    public HttpResponseFormat format() {
+        return HttpResponseFormat.STANDARD_JSON;
     }
 }
