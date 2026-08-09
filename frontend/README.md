@@ -25,6 +25,26 @@ configuration is needed on the backend.
 npm run build
 ```
 
+## Tests
+
+Run the React component tests:
+
+```bash
+npm test
+```
+
+Install Chromium once, then run the Playwright browser workflow:
+
+```bash
+npx playwright install chromium
+npm run test:e2e
+```
+
+The Playwright test uses deterministic API responses and exercises the complete
+operator journey: register a monitor, run a health check, observe the generated
+incident, and resolve it. It starts the Vite server automatically, so a backend
+or Docker environment is not required for this browser-level frontend test.
+
 ## Docker
 
 `Dockerfile` builds the production bundle and serves it via Nginx, proxying
