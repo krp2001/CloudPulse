@@ -25,6 +25,14 @@ configuration is needed on the backend.
 npm run build
 ```
 
+## Docker
+
+`Dockerfile` builds the production bundle and serves it via Nginx, proxying
+`/api/*` to the `backend` container (see `nginx.conf`). It's wired into the
+repo-root `docker-compose.yml` as the `frontend` service — run
+`docker compose up --build` from the repo root rather than building this
+image standalone.
+
 ## Project structure
 
 ```
