@@ -28,6 +28,10 @@ cloudpulse:
   scheduler:
     enabled: true
     sync-delay-ms: 5000
+  demo:
+    standard-url: http://localhost:8081/health
+    legacy-url: http://localhost:8082/health
+    flaky-url: http://localhost:8083/health
 
 ---
 spring:
@@ -49,3 +53,7 @@ cloudpulse:
   scheduler:
     enabled: true
     sync-delay-ms: 5000
+  demo:
+    standard-url: http://demo-standard:8081/health
+    legacy-url: http://demo-legacy:8082/health
+    flaky-url: http://demo-flaky:8083/health

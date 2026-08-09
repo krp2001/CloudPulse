@@ -31,19 +31,19 @@ and displays everything through a React dashboard.
 ```
 csye6300-summer26-group3-final-project/
 ├─ docs/               # Milestone proposals, diagrams
-├─ backend/            # Spring Boot API (Maven, includes ./mvnw)
-├─ demo-services/      # Three minimal Spring Boot services used for demos
+├─ backend/            # Spring Boot API (Maven, includes ./mvnw), + Dockerfile
+├─ demo-services/      # Three minimal Spring Boot services used for demos, each with its own Dockerfile
 │  ├─ demo-standard/   # {"status":"UP", "responseTimeMs": ...} shape, port 8081
 │  ├─ demo-legacy/      # {"result":"ok", "latency": ...} shape, port 8082
 │  └─ demo-flaky/       # randomly slow / down / healthy, port 8083
-├─ frontend/           # React + TypeScript + Vite dashboard (service management UI)
-└─ docker-compose.yml  # Postgres + backend, for a Dockerized local run
+├─ frontend/           # React + TypeScript + Vite dashboard (service management UI), + Dockerfile/nginx.conf
+└─ docker-compose.yml  # Postgres + backend + frontend + all three demo services
 ```
 
-> Alert and event-history views, browser-level frontend tests, and a
-> frontend service in `docker-compose.yml` are still planned for the final
-> submission. See [`docs/milestone-1-proposal.md`](docs/milestone-1-proposal.md)
-> for the full plan, UML/ER diagrams, and design patterns.
+> An evaluation-policy selector, a dedicated health-check-history view, and
+> browser-level end-to-end tests are still planned for the final submission.
+> See [`docs/milestone-1-proposal.md`](docs/milestone-1-proposal.md) for the
+> full plan, UML/ER diagrams, and design patterns.
 
 ## Getting Started
 
@@ -60,7 +60,9 @@ cd backend
 ./mvnw spring-boot:run
 ```
 Runs against an in-memory H2 database by default (`dev` profile) — no
-Postgres or Docker required to try it locally.
+Postgres or Docker required to try it locally. On first startup it also
+seeds three demo services (pointing at `localhost:8081/8082/8083`) so the
+dashboard isn't empty; this is skipped once any service already exists.
 - API: `http://localhost:8080`
 - H2 console: `http://localhost:8080/h2-console`
 - Swagger UI: `http://localhost:8080/swagger-ui.html`
@@ -82,19 +84,30 @@ npm run dev
 ```
 - Dashboard: `http://localhost:5173` (talks to the backend at `http://localhost:8080`)
 - Currently supports: viewing the service list, summary cards, and status
-  badges, and registering/editing/deleting services.
+  badges; registering/editing/deleting services; manual "run check now" and
+  enable/disable controls; a per-service status-event timeline; and an
+  alert view with acknowledge/resolve.
 - Not yet in the UI (use Swagger for these until the final submission):
-  manual checks, enable/disable, evaluation-policy changes, alert
-  acknowledge/resolve, and health-check/status-event history.
+  evaluation-policy (NORMAL/STRICT) changes and health-check history.
 
 ### 4. (Alternative) Run everything with Docker Compose
-This builds the backend image and starts it alongside PostgreSQL, using the
-`docker` Spring profile instead of the in-memory H2 database:
+This builds and starts the backend, dashboard, and all three demo services
+alongside PostgreSQL, using the `docker` Spring profile instead of the
+in-memory H2 database:
 ```bash
 docker compose up --build
 ```
+- Dashboard: `http://localhost:5173` (Nginx-served build, proxies `/api` to
+  the backend container)
 - API: `http://localhost:8080`
+- Demo services: `http://localhost:8081` (standard), `8082` (legacy),
+  `8083` (flaky)
 - PostgreSQL: `localhost:5432` (db `cloudpulse`, user/pass `cloudpulse`/`cloudpulse`)
+
+On first startup, with an empty database, the backend seeds three services
+pointing at the demo containers (Demo Standard, Demo Legacy, Demo Flaky) so
+the dashboard has data to show right away; the seeder is skipped on later
+restarts once any service already exists.
 
 Stop everything with `docker compose down` (add `-v` to also drop the
 Postgres data volume).
