@@ -1,5 +1,5 @@
 import { del, get, post, put } from './client'
-import type { MonitoredService, RegisterServiceRequest } from '../types'
+import type { MonitoredService, ProbeServiceResponse, RegisterServiceRequest } from '../types'
 
 // GET /api/services -> ServiceController.listServices
 export function getServices(): Promise<MonitoredService[]> {
@@ -39,4 +39,9 @@ export function enableService(id: string): Promise<MonitoredService> {
 // POST /api/services/{id}/disable -> ServiceController.disable
 export function disableService(id: string): Promise<MonitoredService> {
   return post<MonitoredService>(`/services/${id}/disable`)
+}
+
+// POST /api/services/probe checks a URL without registering or persisting it.
+export function probeService(healthUrl: string): Promise<ProbeServiceResponse> {
+  return post<ProbeServiceResponse>('/services/probe', { url: healthUrl })
 }

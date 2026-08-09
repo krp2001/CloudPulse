@@ -76,3 +76,39 @@ export interface EvaluationPolicyResponse {
   evaluationPolicy: EvaluationPolicy
   currentStatus: ServiceStatus
 }
+
+export type MetricsWindow = '1h' | '6h' | '24h' | '7d'
+
+// Mirrors backend/src/main/java/com/cloudpulse/controller/ServiceMetricsResponse.java
+export interface ServiceMetricsResponse {
+  serviceId: string
+  serviceName: string
+  window: MetricsWindow
+  windowStart: string
+  windowEnd: string
+  currentStatus: ServiceStatus
+  enabled: boolean
+  activeEvaluationStrategy: EvaluationPolicy
+  totalChecks: number
+  successfulChecks: number
+  failedChecks: number
+  availabilityPercent: number
+  averageResponseTimeMs: number | null
+  p95ResponseTimeMs: number | null
+  p95SampleSize: number
+  p95Sampled: boolean
+}
+
+export type HttpResponseFormat = 'STANDARD_JSON' | 'LEGACY_JSON' | 'GENERIC_HTTP'
+
+// Mirrors backend/src/main/java/com/cloudpulse/controller/ProbeServiceResponse.java
+export interface ProbeServiceResponse {
+  reachable: boolean
+  httpStatus: number
+  responseTimeMs: number
+  detectedMode: HttpResponseFormat | null
+  finalUrl: string
+  redirectCount: number
+  responseBodyTruncated: boolean
+  message: string
+}

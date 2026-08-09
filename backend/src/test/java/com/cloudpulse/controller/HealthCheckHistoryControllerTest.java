@@ -78,6 +78,46 @@ class HealthCheckHistoryControllerTest {
                 .andExpect(jsonPath("$.message").exists());
     }
 
+    @Test
+    void listForService_appliesTimeRangeAndLimit() throws Exception {
+        MonitoredService service = serviceRepository.save(
+                new MonitoredService("Timeline", "http://localhost:8081/health", MonitorType.MOCK));
+
+        saveResult(service, Instant.parse("2026-08-02T10:00:00Z"), 50, ServiceStatus.HEALTHY);
+        saveResult(service, Instant.parse("2026-08-02T11:00:00Z"), 100, ServiceStatus.HEALTHY);
+        saveResult(service, Instant.parse("2026-08-02T12:00:00Z"), 900, ServiceStatus.DEGRADED);
+
+        mockMvc.perform(get("/api/services/{id}/health-checks", service.getId())
+                        .param("from", "2026-08-02T10:30:00Z")
+                        .param("to", "2026-08-02T12:30:00Z")
+                        .param("limit", "1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].responseTimeMs").value(900));
+    }
+
+    @Test
+    void listForService_invalidQueryParameters_return400() throws Exception {
+        MonitoredService service = serviceRepository.save(
+                new MonitoredService("Invalid query", "http://localhost:8081/health", MonitorType.MOCK));
+
+        mockMvc.perform(get("/api/services/{id}/health-checks", service.getId())
+                        .param("limit", "1001"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("limit must be between 1 and 1000"));
+
+        mockMvc.perform(get("/api/services/{id}/health-checks", service.getId())
+                        .param("from", "2026-08-03T00:00:00Z")
+                        .param("to", "2026-08-02T00:00:00Z"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("from must be before or equal to to"));
+
+        mockMvc.perform(get("/api/services/{id}/health-checks", service.getId())
+                        .param("from", "yesterday"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").exists());
+    }
+
     private void saveResult(
             MonitoredService service,
             Instant checkedAt,

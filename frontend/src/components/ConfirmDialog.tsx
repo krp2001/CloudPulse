@@ -16,7 +16,7 @@ export function ConfirmDialog({ title, message, confirmLabel, busy, onConfirm, o
   const dialogRef = useDialogFocus(onCancel)
 
   return (
-    <div className="fixed inset-0 z-20 flex items-center justify-center bg-black/30 p-4">
+    <div className="dialog-backdrop">
       <div
         ref={dialogRef}
         role="alertdialog"
@@ -25,7 +25,7 @@ export function ConfirmDialog({ title, message, confirmLabel, busy, onConfirm, o
         aria-describedby={descriptionId}
         aria-busy={busy}
         tabIndex={-1}
-        className="w-full max-w-sm rounded-lg border border-gray-200 bg-white p-6 shadow-lg"
+        className="compact-dialog compact-dialog--small"
       >
         <h3 id={titleId} className="mb-2 text-lg font-semibold text-gray-900">{title}</h3>
         <p id={descriptionId} className="mb-5 text-sm text-gray-600">{message}</p>

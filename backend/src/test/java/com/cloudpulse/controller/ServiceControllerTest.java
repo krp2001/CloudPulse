@@ -59,6 +59,18 @@ class ServiceControllerTest {
     }
 
     @Test
+    void registerHttpService_rejectsPrivateAddress() throws Exception {
+        String body = objectMapper.writeValueAsString(
+                new RegisterServiceRequest("Unsafe", "http://127.0.0.1/internal", MonitorType.HTTP));
+
+        mockMvc.perform(post("/api/services").contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.message")
+                        .value("URL resolves to a private or restricted address"));
+    }
+
+    @Test
     void runCheck_marksServiceHealthy() throws Exception {
         MonitoredService service = serviceRepository.save(
                 new MonitoredService("User", "http://localhost:8081/health", MonitorType.MOCK));

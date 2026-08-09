@@ -40,7 +40,7 @@ export function ServiceForm({ title, submitLabel, initial, onSubmit, onClose }: 
   }
 
   return (
-    <div className="fixed inset-0 z-20 flex items-center justify-center bg-black/30 p-4">
+    <div className="dialog-backdrop">
       <div
         ref={dialogRef}
         role="dialog"
@@ -49,7 +49,7 @@ export function ServiceForm({ title, submitLabel, initial, onSubmit, onClose }: 
         aria-describedby={error ? errorId : undefined}
         aria-busy={submitting}
         tabIndex={-1}
-        className="w-full max-w-md rounded-lg border border-gray-200 bg-white p-6 shadow-lg"
+        className="compact-dialog"
       >
         <h3 id={titleId} className="mb-4 text-lg font-semibold text-gray-900">{title}</h3>
         <form onSubmit={handleSubmit} className="space-y-4">

@@ -41,4 +41,9 @@ class LegacyHealthAdapterTest {
     void supports_falseForStandardShape() {
         assertFalse(adapter.supports("{\"status\":\"UP\",\"responseTimeMs\":42}"));
     }
+
+    @Test
+    void format_isLegacyJson() {
+        assertEquals(HttpResponseFormat.LEGACY_JSON, adapter.format());
+    }
 }
