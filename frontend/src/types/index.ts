@@ -55,3 +55,24 @@ export interface StatusEventResponse {
   reason: string
   occurredAt: string
 }
+
+// Mirrors backend/src/main/java/com/cloudpulse/controller/HealthCheckResultResponse.java
+export interface HealthCheckResultResponse {
+  id: string
+  serviceId: string | null
+  serviceName: string | null
+  checkedAt: string
+  reachable: boolean
+  httpStatus: number
+  responseTimeMs: number
+  rawMessage: string | null
+  evaluatedStatus: ServiceStatus
+}
+
+// Mirrors backend/src/main/java/com/cloudpulse/controller/EvaluationPolicyResponse.java
+export interface EvaluationPolicyResponse {
+  serviceId: string
+  serviceName: string
+  evaluationPolicy: EvaluationPolicy
+  currentStatus: ServiceStatus
+}

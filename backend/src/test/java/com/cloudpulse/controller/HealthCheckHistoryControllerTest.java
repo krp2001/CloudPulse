@@ -69,6 +69,15 @@ class HealthCheckHistoryControllerTest {
                 .andExpect(jsonPath("$.error").value("Not Found"));
     }
 
+    @Test
+    void listForService_malformedServiceId_returnsConsistent400ErrorResponse() throws Exception {
+        mockMvc.perform(get("/api/services/{id}/health-checks", "not-a-uuid"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.error").value("Bad Request"))
+                .andExpect(jsonPath("$.message").exists());
+    }
+
     private void saveResult(
             MonitoredService service,
             Instant checkedAt,

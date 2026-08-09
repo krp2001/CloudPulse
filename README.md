@@ -40,8 +40,7 @@ csye6300-summer26-group3-final-project/
 └─ docker-compose.yml  # Postgres + backend + frontend + all three demo services
 ```
 
-> An evaluation-policy selector, a dedicated health-check-history view, and
-> browser-level end-to-end tests are still planned for the final submission.
+> Browser-level end-to-end tests are still planned for the final submission.
 > See [`docs/milestone-1-proposal.md`](docs/milestone-1-proposal.md) for the
 > full plan, UML/ER diagrams, and design patterns.
 
@@ -86,9 +85,8 @@ npm run dev
 - Currently supports: viewing the service list, summary cards, and status
   badges; registering/editing/deleting services; manual "run check now" and
   enable/disable controls; a per-service status-event timeline; and an
-  alert view with acknowledge/resolve.
-- Not yet in the UI (use Swagger for these until the final submission):
-  evaluation-policy (NORMAL/STRICT) changes and health-check history.
+  alert view with acknowledge/resolve; NORMAL/STRICT evaluation-policy
+  changes; and a per-service health-check history timeline.
 
 ### 4. (Alternative) Run everything with Docker Compose
 This builds and starts the backend, dashboard, and all three demo services

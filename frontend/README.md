@@ -46,4 +46,9 @@ src/
 ## Current scope
 
 
-The dashboard shows the service list (`GET /api/services`) with status summary cards, colored status badges, and loading/error/empty states. Full service management is implemented in the UI: register, edit, and delete services (delete is blocked with a clear message when a service has monitoring history). Alerts are wired up in `src/api/` but not yet surfaced in the UI.
+The dashboard shows the service list (`GET /api/services`) with status summary
+cards, colored status badges, and loading/error/empty states. Operators can
+register, edit, and delete services; run checks on demand; enable or disable
+monitoring; select the NORMAL or STRICT evaluation policy; inspect health-check
+and status-event timelines; and acknowledge or resolve active alerts. Deleting a
+service that already has monitoring history is blocked with a clear message.
