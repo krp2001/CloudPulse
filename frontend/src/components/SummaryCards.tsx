@@ -15,12 +15,14 @@ export function SummaryCards({ services }: { services: MonitoredService[] }) {
   }
 
   return (
-    <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
+    <div role="list" aria-label="Service status summary" className="grid grid-cols-2 gap-3 sm:grid-cols-5">
       {STATUS_ORDER.map((status) => {
         const { label, accentClassName, dotClassName, leftBorderClassName } = STATUS_STYLES[status]
         return (
           <div
             key={status}
+            role="listitem"
+            aria-label={`${label}: ${counts[status]}`}
             className={`rounded-lg border border-l-4 px-4 py-3 ${accentClassName} ${leftBorderClassName}`}
           >
             <div className="text-3xl font-bold tabular-nums">{counts[status]}</div>

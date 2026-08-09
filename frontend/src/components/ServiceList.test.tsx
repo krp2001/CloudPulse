@@ -39,10 +39,7 @@ function service(overrides: Partial<MonitoredService> = {}): MonitoredService {
 }
 
 async function confirmDelete(user: ReturnType<typeof userEvent.setup>) {
-  const heading = await screen.findByText('Delete service')
-  const modal = heading.parentElement
-
-  if (!modal) throw new Error('Delete confirmation was not rendered')
+  const modal = await screen.findByRole('alertdialog', { name: 'Delete service' })
   await user.click(within(modal).getByRole('button', { name: 'Delete' }))
 }
 
@@ -142,7 +139,7 @@ describe('ServiceList', () => {
 
     render(<ServiceList />)
 
-    await user.click(await screen.findByRole('button', { name: 'Edit' }))
+    await user.click(await screen.findByRole('button', { name: 'Edit Payments API' }))
     const nameInput = screen.getByLabelText('Name')
     await user.clear(nameInput)
     await user.type(nameInput, 'Payments Platform')
@@ -166,7 +163,7 @@ describe('ServiceList', () => {
 
     render(<ServiceList />)
 
-    await user.click(await screen.findByRole('button', { name: 'Delete' }))
+    await user.click(await screen.findByRole('button', { name: 'Delete Payments API' }))
     expect(screen.getByText('Delete "Payments API"? This cannot be undone.')).toBeInTheDocument()
     await confirmDelete(user)
 
@@ -183,7 +180,7 @@ describe('ServiceList', () => {
 
     render(<ServiceList />)
 
-    await user.click(await screen.findByRole('button', { name: 'Delete' }))
+    await user.click(await screen.findByRole('button', { name: 'Delete Payments API' }))
     await confirmDelete(user)
 
     expect(

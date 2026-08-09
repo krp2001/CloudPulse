@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
+import { useDialogFocus } from '../hooks/useDialogFocus'
 import type { MonitorType, RegisterServiceRequest } from '../types'
 
 interface ServiceFormProps {
@@ -12,10 +13,13 @@ interface ServiceFormProps {
 const MONITOR_TYPES: MonitorType[] = ['HTTP', 'MOCK']
 
 const inputClassName =
-  'w-full rounded-md border border-gray-300 px-3 py-1.5 text-sm text-gray-900 focus:border-blue-500 focus:outline-none'
+  'w-full rounded-md border border-gray-300 px-3 py-1.5 text-sm text-gray-900 focus:border-blue-500'
 const labelClassName = 'mb-1 block text-sm font-medium text-gray-700'
 
 export function ServiceForm({ title, submitLabel, initial, onSubmit, onClose }: ServiceFormProps) {
+  const titleId = useId()
+  const errorId = useId()
+  const dialogRef = useDialogFocus(onClose)
   const [name, setName] = useState(initial?.name ?? '')
   const [healthUrl, setHealthUrl] = useState(initial?.healthUrl ?? '')
   const [monitorType, setMonitorType] = useState<MonitorType>(initial?.monitorType ?? 'HTTP')
@@ -37,14 +41,25 @@ export function ServiceForm({ title, submitLabel, initial, onSubmit, onClose }: 
 
   return (
     <div className="fixed inset-0 z-20 flex items-center justify-center bg-black/30 p-4">
-      <div className="w-full max-w-md rounded-lg border border-gray-200 bg-white p-6 shadow-lg">
-        <h3 className="mb-4 text-lg font-semibold text-gray-900">{title}</h3>
+      <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        aria-describedby={error ? errorId : undefined}
+        aria-busy={submitting}
+        tabIndex={-1}
+        className="w-full max-w-md rounded-lg border border-gray-200 bg-white p-6 shadow-lg"
+      >
+        <h3 id={titleId} className="mb-4 text-lg font-semibold text-gray-900">{title}</h3>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
             <label htmlFor="service-name" className={labelClassName}>Name</label>
             <input
               id="service-name"
               type="text"
+              autoComplete="off"
+              data-autofocus
               value={name}
               onChange={(e) => setName(e.target.value)}
               required
@@ -56,7 +71,8 @@ export function ServiceForm({ title, submitLabel, initial, onSubmit, onClose }: 
             <label htmlFor="service-health-url" className={labelClassName}>Health URL</label>
             <input
               id="service-health-url"
-              type="text"
+              type="url"
+              autoComplete="url"
               value={healthUrl}
               onChange={(e) => setHealthUrl(e.target.value)}
               required
@@ -79,7 +95,7 @@ export function ServiceForm({ title, submitLabel, initial, onSubmit, onClose }: 
             </select>
           </div>
 
-          {error && <p className="text-sm text-red-700">{error}</p>}
+          {error && <p id={errorId} role="alert" className="text-sm text-red-700">{error}</p>}
 
           <div className="flex justify-end gap-2 pt-2">
             <button

@@ -28,9 +28,9 @@ export function ServiceControls({
   }
 
   return (
-    <div className="space-y-2">
+    <div role="group" aria-label={`Controls for ${service.name}`} aria-busy={busy} className="space-y-2">
       {error && (
-        <div className="rounded-md border border-red-200 bg-red-50 px-3 py-1.5 text-sm text-red-700">
+        <div role="alert" className="rounded-md border border-red-200 bg-red-50 px-3 py-1.5 text-sm text-red-700">
           {error}
         </div>
       )}
@@ -62,8 +62,8 @@ export function ServiceControls({
             Enable monitoring
           </button>
         )}
-        <span className="text-xs font-medium text-gray-500">
-          {service.enabled ? 'Monitoring on' : 'Monitoring off'}
+        <span role="status" aria-live="polite" className="text-xs font-medium text-gray-600">
+          {busy ? 'Updating service…' : service.enabled ? 'Monitoring on' : 'Monitoring off'}
         </span>
       </div>
     </div>
