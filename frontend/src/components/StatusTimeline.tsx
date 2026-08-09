@@ -33,19 +33,19 @@ export function StatusTimeline({ serviceId, reloadKey = 0 }: { serviceId: string
   }, [serviceId, reloadKey])
 
   if (error) {
-    return <div className="py-3 text-sm text-red-700">Could not load timeline: {error}</div>
+    return <div role="alert" className="py-3 text-sm text-red-700">Could not load timeline: {error}</div>
   }
 
   if (events === null) {
-    return <div className="py-3 text-sm text-gray-500">Loading timeline…</div>
+    return <div role="status" aria-live="polite" className="py-3 text-sm text-gray-500">Loading timeline…</div>
   }
 
   if (events.length === 0) {
-    return <div className="py-3 text-sm text-gray-500">No status changes recorded yet.</div>
+    return <div role="status" className="py-3 text-sm text-gray-500">No status changes recorded yet.</div>
   }
 
   return (
-    <ol className="space-y-3">
+    <ol aria-label="Status change history" className="space-y-3">
       {events.map((event) => {
         const to = statusStyle(event.newStatus)
         return (
@@ -56,11 +56,14 @@ export function StatusTimeline({ serviceId, reloadKey = 0 }: { serviceId: string
             <div className="flex items-center gap-2 text-sm font-medium text-gray-900">
               <span className="text-gray-500">{event.previousStatus}</span>
               <span aria-hidden="true">→</span>
+              <span className="sr-only">changed to</span>
               <span className={`inline-flex rounded-full px-2 py-0.5 text-xs font-semibold ${to.badgeClassName}`}>
                 {to.label}
               </span>
             </div>
-            <p className="mt-0.5 text-xs text-gray-400">{formatTime(event.occurredAt)}</p>
+            <p className="mt-0.5 text-xs text-gray-600">
+              <time dateTime={event.occurredAt}>{formatTime(event.occurredAt)}</time>
+            </p>
             {event.reason && <p className="mt-1 text-xs text-gray-500">{event.reason}</p>}
           </li>
         )

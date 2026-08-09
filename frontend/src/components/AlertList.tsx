@@ -64,11 +64,11 @@ export function AlertList() {
   }
 
   if (error) {
-    return <div className="py-4 text-red-700">Could not load alerts: {error}</div>
+    return <div role="alert" className="py-4 text-red-700">Could not load alerts: {error}</div>
   }
 
   if (alerts === null) {
-    return <div className="py-4 text-gray-500">Loading alerts…</div>
+    return <div role="status" aria-live="polite" className="py-4 text-gray-500">Loading alerts…</div>
   }
 
   // "Active" means anything the operator hasn't resolved yet.
@@ -76,7 +76,7 @@ export function AlertList() {
 
   if (active.length === 0) {
     return (
-      <div className="flex flex-col items-center justify-center gap-2 py-10 text-center">
+      <div role="status" className="flex flex-col items-center justify-center gap-2 py-10 text-center">
         <span className="h-2.5 w-2.5 rounded-full bg-green-500" aria-hidden="true" />
         <p className="text-sm font-medium text-gray-500">No active alerts.</p>
       </div>
@@ -86,7 +86,7 @@ export function AlertList() {
   return (
     <div className="space-y-3">
       {actionError && (
-        <div className="rounded-md border border-red-200 bg-red-50 px-4 py-2 text-sm text-red-700">
+        <div role="alert" className="rounded-md border border-red-200 bg-red-50 px-4 py-2 text-sm text-red-700">
           {actionError}
         </div>
       )}
@@ -95,9 +95,11 @@ export function AlertList() {
         const severity = SEVERITY_STYLE[alert.severity]
         const busy = busyId === alert.id
         return (
-          <div
+          <article
             key={alert.id}
-            className={`flex items-start justify-between gap-4 rounded-md border border-l-4 border-gray-200 bg-white px-4 py-3 ${severity.leftBorder}`}
+            aria-label={`${severity.label} alert for ${alert.serviceName ?? 'unknown service'}`}
+            aria-busy={busy}
+            className={`flex flex-col gap-4 rounded-md border border-l-4 border-gray-200 bg-white px-4 py-3 sm:flex-row sm:items-start sm:justify-between ${severity.leftBorder}`}
           >
             <div className="min-w-0">
               <div className="flex items-center gap-2">
@@ -111,16 +113,18 @@ export function AlertList() {
                 )}
               </div>
               <p className="mt-1 text-sm text-gray-900">{alert.message}</p>
-              <p className="mt-0.5 text-xs text-gray-400">
-                {alert.serviceName ?? 'Unknown service'} · {formatTime(alert.createdAt)}
+              <p className="mt-0.5 text-xs text-gray-600">
+                {alert.serviceName ?? 'Unknown service'} ·{' '}
+                <time dateTime={alert.createdAt}>{formatTime(alert.createdAt)}</time>
               </p>
             </div>
 
-            <div className="flex shrink-0 gap-2">
+            <div className="flex shrink-0 flex-wrap gap-2">
               {alert.status === 'OPEN' && (
                 <button
                   type="button"
                   disabled={busy}
+                  aria-label={`Acknowledge alert for ${alert.serviceName ?? 'unknown service'}`}
                   onClick={() => runAction(() => acknowledgeAlert(alert.id, 'operator'), alert.id)}
                   className="rounded-md border border-gray-300 px-2.5 py-1 text-xs font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50"
                 >
@@ -130,13 +134,14 @@ export function AlertList() {
               <button
                 type="button"
                 disabled={busy}
+                aria-label={`Resolve alert for ${alert.serviceName ?? 'unknown service'}`}
                 onClick={() => runAction(() => resolveAlert(alert.id), alert.id)}
                 className="rounded-md border border-green-200 px-2.5 py-1 text-xs font-medium text-green-700 hover:bg-green-50 disabled:opacity-50"
               >
                 Resolve
               </button>
             </div>
-          </div>
+          </article>
         )
       })}
     </div>

@@ -107,7 +107,7 @@ export function ServiceList() {
     return (
       <>
         {modals}
-        <div className="py-4 text-red-700">
+        <div role="alert" className="py-4 text-red-700">
           Could not load services: {error}
         </div>
       </>
@@ -118,7 +118,7 @@ export function ServiceList() {
     return (
       <>
         {modals}
-        <div className="py-4 text-gray-500">Loading services…</div>
+        <div role="status" aria-live="polite" className="py-4 text-gray-500">Loading services…</div>
       </>
     )
   }
@@ -142,7 +142,7 @@ export function ServiceList() {
       {modals}
       <div className="space-y-6">
         {actionError && (
-          <div className="rounded-md border border-red-200 bg-red-50 px-4 py-2 text-sm text-red-700">
+          <div role="alert" className="rounded-md border border-red-200 bg-red-50 px-4 py-2 text-sm text-red-700">
             {actionError}
           </div>
         )}
@@ -161,7 +161,7 @@ export function ServiceList() {
         </div>
 
         {services.length === 0 ? (
-          <div className="flex flex-col items-center justify-center gap-3 py-12 text-center">
+          <div role="status" className="flex flex-col items-center justify-center gap-3 py-12 text-center">
             <svg
               className="h-10 w-10 text-gray-300"
               fill="none"
@@ -180,27 +180,28 @@ export function ServiceList() {
           </div>
         ) : (
           <>
-            <div className={`flex items-center gap-2 text-sm font-medium ${systemStatus.textClassName}`}>
+            <div role="status" aria-live="polite" className={`flex items-center gap-2 text-sm font-medium ${systemStatus.textClassName}`}>
               <span className={`h-2 w-2 rounded-full ${systemStatus.dotClassName}`} aria-hidden="true" />
               {systemStatus.message}
             </div>
 
             <SummaryCards services={services} />
 
-            <div className="overflow-hidden rounded-lg border border-gray-200">
-              <table className="w-full border-collapse">
+            <div className="overflow-x-auto rounded-lg border border-gray-200">
+              <table className="w-full min-w-[40rem] border-collapse">
+                <caption className="sr-only">Registered monitored services</caption>
                 <thead>
                   <tr className="bg-gray-50">
-                    <th className="px-4 py-2.5 text-left text-xs font-semibold uppercase tracking-wide text-gray-500">
+                    <th scope="col" className="px-4 py-2.5 text-left text-xs font-semibold uppercase tracking-wide text-gray-500">
                       Name
                     </th>
-                    <th className="px-4 py-2.5 text-left text-xs font-semibold uppercase tracking-wide text-gray-500">
+                    <th scope="col" className="px-4 py-2.5 text-left text-xs font-semibold uppercase tracking-wide text-gray-500">
                       Status
                     </th>
-                    <th className="px-4 py-2.5 text-left text-xs font-semibold uppercase tracking-wide text-gray-500">
+                    <th scope="col" className="px-4 py-2.5 text-left text-xs font-semibold uppercase tracking-wide text-gray-500">
                       Health URL
                     </th>
-                    <th className="px-4 py-2.5 text-right text-xs font-semibold uppercase tracking-wide text-gray-500">
+                    <th scope="col" className="px-4 py-2.5 text-right text-xs font-semibold uppercase tracking-wide text-gray-500">
                       Actions
                     </th>
                   </tr>
@@ -226,6 +227,7 @@ export function ServiceList() {
                         <div className="flex justify-end gap-2">
                           <button
                             type="button"
+                            aria-label={`Edit ${service.name}`}
                             onClick={() => {
                               setActionError(null)
                               setFormState({ mode: 'edit', service })
@@ -236,6 +238,7 @@ export function ServiceList() {
                           </button>
                           <button
                             type="button"
+                            aria-label={`Delete ${service.name}`}
                             onClick={() => {
                               setActionError(null)
                               setDeleting(service)
