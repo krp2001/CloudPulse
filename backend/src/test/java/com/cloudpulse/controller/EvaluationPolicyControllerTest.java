@@ -69,4 +69,29 @@ class EvaluationPolicyControllerTest {
                 .andExpect(jsonPath("$.status").value(404))
                 .andExpect(jsonPath("$.error").value("Not Found"));
     }
+
+    @Test
+    void updatePolicy_invalidEnum_returnsConsistent400ErrorResponse() throws Exception {
+        MonitoredService service = serviceRepository.save(
+                new MonitoredService("Invalid policy", "http://localhost:8081/health", MonitorType.HTTP));
+
+        mockMvc.perform(patch("/api/services/{id}/evaluation-policy", service.getId())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"evaluationPolicy\":\"AGGRESSIVE\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.error").value("Bad Request"))
+                .andExpect(jsonPath("$.message").exists());
+    }
+
+    @Test
+    void updatePolicy_malformedServiceId_returnsConsistent400ErrorResponse() throws Exception {
+        mockMvc.perform(patch("/api/services/{id}/evaluation-policy", "not-a-uuid")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"evaluationPolicy\":\"NORMAL\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.error").value("Bad Request"))
+                .andExpect(jsonPath("$.message").exists());
+    }
 }
