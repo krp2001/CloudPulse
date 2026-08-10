@@ -1,5 +1,6 @@
 package com.cloudpulse.observer;
 
+import com.cloudpulse.notification.WebhookNotifier;
 import jakarta.annotation.PostConstruct;
 import org.springframework.stereotype.Component;
 
@@ -17,15 +18,18 @@ public class ObserverRegistrar {
     private final DashboardUpdateObserver dashboardUpdateObserver;
     private final AlertObserver alertObserver;
     private final EventHistoryObserver eventHistoryObserver;
+    private final WebhookNotifier webhookNotifier;
 
     public ObserverRegistrar(StatusEventPublisher publisher,
                              DashboardUpdateObserver dashboardUpdateObserver,
                              AlertObserver alertObserver,
-                             EventHistoryObserver eventHistoryObserver) {
+                             EventHistoryObserver eventHistoryObserver,
+                             WebhookNotifier webhookNotifier) {
         this.publisher = publisher;
         this.dashboardUpdateObserver = dashboardUpdateObserver;
         this.alertObserver = alertObserver;
         this.eventHistoryObserver = eventHistoryObserver;
+        this.webhookNotifier = webhookNotifier;
     }
 
     @PostConstruct
@@ -33,5 +37,6 @@ public class ObserverRegistrar {
         publisher.register(dashboardUpdateObserver);
         publisher.register(alertObserver);
         publisher.register(eventHistoryObserver);
+        publisher.register(webhookNotifier);
     }
 }
