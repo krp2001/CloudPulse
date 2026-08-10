@@ -37,6 +37,8 @@ class ServiceMetricsControllerTest {
     void getMetrics_returnsPortableWindowedSummaryAndP95() throws Exception {
         MonitoredService service = serviceRepository.save(
                 new MonitoredService("Checkout", "http://localhost:8081/health", MonitorType.MOCK));
+        service.setAvailabilitySloPercent(99.0);
+        serviceRepository.save(service);
         Instant now = Instant.now();
 
         saveResult(service, now.minus(30, ChronoUnit.MINUTES), true, 100, ServiceStatus.HEALTHY);
@@ -60,6 +62,9 @@ class ServiceMetricsControllerTest {
                 .andExpect(jsonPath("$.successfulChecks").value(3))
                 .andExpect(jsonPath("$.failedChecks").value(1))
                 .andExpect(jsonPath("$.availabilityPercent").value(75.0))
+                .andExpect(jsonPath("$.availabilitySloPercent").value(99.0))
+                .andExpect(jsonPath("$.errorBudgetRemainingPercent").value(0.0))
+                .andExpect(jsonPath("$.sloMet").value(false))
                 .andExpect(jsonPath("$.averageResponseTimeMs").value(400.0))
                 .andExpect(jsonPath("$.p95ResponseTimeMs").value(900))
                 .andExpect(jsonPath("$.p95SampleSize").value(3))
@@ -76,6 +81,9 @@ class ServiceMetricsControllerTest {
                 .andExpect(jsonPath("$.window").value("24h"))
                 .andExpect(jsonPath("$.totalChecks").value(0))
                 .andExpect(jsonPath("$.availabilityPercent").value(0.0))
+                .andExpect(jsonPath("$.availabilitySloPercent").value(99.0))
+                .andExpect(jsonPath("$.errorBudgetRemainingPercent").value(100.0))
+                .andExpect(jsonPath("$.sloMet").value(true))
                 .andExpect(jsonPath("$.averageResponseTimeMs").doesNotExist())
                 .andExpect(jsonPath("$.p95ResponseTimeMs").doesNotExist())
                 .andExpect(jsonPath("$.p95SampleSize").value(0))

@@ -30,10 +30,21 @@ export function ServiceDirectory({
 }) {
   const [query, setQuery] = useState('')
   const [statusFilter, setStatusFilter] = useState('ALL')
+  const [groupFilter, setGroupFilter] = useState('ALL')
+  const [tagFilter, setTagFilter] = useState('ALL')
   const [editing, setEditing] = useState<MonitoredService | null>(null)
   const [deleting, setDeleting] = useState<MonitoredService | null>(null)
   const [deleteBusy, setDeleteBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+
+  const groups = useMemo(
+    () => Array.from(new Set(services.map((service) => service.serviceGroup).filter((group): group is string => Boolean(group)))).sort(),
+    [services],
+  )
+  const tags = useMemo(
+    () => Array.from(new Set(services.flatMap((service) => service.tags))).sort(),
+    [services],
+  )
 
   const filtered = useMemo(() => {
     const normalizedQuery = query.trim().toLowerCase()
@@ -41,10 +52,26 @@ export function ServiceDirectory({
       const matchesQuery = !normalizedQuery
         || service.name.toLowerCase().includes(normalizedQuery)
         || service.healthUrl.toLowerCase().includes(normalizedQuery)
+        || service.serviceGroup?.toLowerCase().includes(normalizedQuery)
+        || service.tags.some((tag) => tag.includes(normalizedQuery))
       const matchesStatus = statusFilter === 'ALL' || service.currentStatus === statusFilter
-      return matchesQuery && matchesStatus
+      const matchesGroup = groupFilter === 'ALL' || service.serviceGroup === groupFilter
+      const matchesTag = tagFilter === 'ALL' || service.tags.includes(tagFilter)
+      return matchesQuery && matchesStatus && matchesGroup && matchesTag
     })
-  }, [query, services, statusFilter])
+  }, [groupFilter, query, services, statusFilter, tagFilter])
+
+  const hasActiveFilters = Boolean(query.trim())
+    || statusFilter !== 'ALL'
+    || groupFilter !== 'ALL'
+    || tagFilter !== 'ALL'
+
+  function clearFilters() {
+    setQuery('')
+    setStatusFilter('ALL')
+    setGroupFilter('ALL')
+    setTagFilter('ALL')
+  }
 
   async function handleEdit(request: RegisterServiceRequest) {
     if (!editing) return
@@ -79,6 +106,8 @@ export function ServiceDirectory({
             name: editing.name,
             healthUrl: editing.healthUrl,
             monitorType: editing.monitorType,
+            serviceGroup: editing.serviceGroup,
+            tags: editing.tags,
           }}
           onSubmit={handleEdit}
           onClose={() => setEditing(null)}
@@ -114,20 +143,37 @@ export function ServiceDirectory({
             type="search"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="Search by name or URL"
+            placeholder="Search name, URL, group, or tag"
           />
         </label>
-        <label className="filter-control">
-          <span>Status</span>
-          <select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}>
-            <option value="ALL">All statuses</option>
-            <option value="HEALTHY">Healthy</option>
-            <option value="DEGRADED">Degraded</option>
-            <option value="DOWN">Down</option>
-            <option value="RECOVERED">Recovered</option>
-            <option value="UNKNOWN">Unknown</option>
-          </select>
-        </label>
+        <div className="directory-filters" aria-label="Service filters">
+          <label className="filter-control">
+            <span>Status</span>
+            <select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}>
+              <option value="ALL">All statuses</option>
+              <option value="HEALTHY">Healthy</option>
+              <option value="DEGRADED">Degraded</option>
+              <option value="DOWN">Down</option>
+              <option value="RECOVERED">Recovered</option>
+              <option value="UNKNOWN">Unknown</option>
+            </select>
+          </label>
+          <label className="filter-control">
+            <span>Group</span>
+            <select value={groupFilter} onChange={(event) => setGroupFilter(event.target.value)}>
+              <option value="ALL">All groups</option>
+              {groups.map((group) => <option key={group} value={group}>{group}</option>)}
+            </select>
+          </label>
+          <label className="filter-control">
+            <span>Tag</span>
+            <select value={tagFilter} onChange={(event) => setTagFilter(event.target.value)}>
+              <option value="ALL">All tags</option>
+              {tags.map((tag) => <option key={tag} value={tag}>{tag}</option>)}
+            </select>
+          </label>
+          {hasActiveFilters && <button type="button" className="clear-filters" onClick={clearFilters}>Clear</button>}
+        </div>
       </div>
 
       {error && <div role="alert" className="page-error">{error}</div>}
@@ -162,6 +208,12 @@ export function ServiceDirectory({
                         <span>
                           <strong>{service.name}</strong>
                           <small>{service.healthUrl}</small>
+                          {(service.serviceGroup || service.tags.length > 0) && (
+                            <span className="service-metadata">
+                              {service.serviceGroup && <span className="service-group-chip">{service.serviceGroup}</span>}
+                              {service.tags.map((tag) => <span key={tag} className="service-tag-chip">#{tag}</span>)}
+                            </span>
+                          )}
                         </span>
                       </button>
                     </td>

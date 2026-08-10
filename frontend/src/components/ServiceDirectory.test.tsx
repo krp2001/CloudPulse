@@ -19,12 +19,15 @@ function service(overrides: Partial<MonitoredService> = {}): MonitoredService {
     id: 'service-1',
     name: 'Payments API',
     healthUrl: 'http://localhost:8081/health',
+    serviceGroup: 'Revenue',
+    tags: ['api', 'critical'],
     monitorType: 'HTTP',
     currentStatus: 'HEALTHY',
     enabled: true,
     checkIntervalSeconds: 15,
     activeEvaluationStrategy: 'NORMAL',
     latencyThresholdMs: null,
+    availabilitySloPercent: 99,
     alertFailureThreshold: 1,
     consecutiveFailureCount: 0,
     createdAt: '2026-08-01T12:00:00Z',
@@ -87,6 +90,9 @@ describe('ServiceDirectory', () => {
           successfulChecks: 99,
           failedChecks: 1,
           availabilityPercent: 99,
+          availabilitySloPercent: 99,
+          errorBudgetRemainingPercent: 0,
+          sloMet: true,
           averageResponseTimeMs: 110,
           p95ResponseTimeMs: 180,
           p95SampleSize: 100,
@@ -99,6 +105,8 @@ describe('ServiceDirectory', () => {
     expect(within(row).getByText('Healthy')).toBeInTheDocument()
     expect(within(row).getByText('99.00%')).toBeInTheDocument()
     expect(within(row).getByText('180 ms')).toBeInTheDocument()
+    expect(within(row).getByText('Revenue')).toBeInTheDocument()
+    expect(within(row).getByText('#critical')).toBeInTheDocument()
 
     await user.click(serviceButtonFor('Payments API'))
     expect(onSelectService).toHaveBeenCalledWith('service-1')
@@ -121,12 +129,18 @@ describe('ServiceDirectory', () => {
     expect(screen.queryByRole('table')).not.toBeInTheDocument()
   })
 
-  it('filters the current production inventory by name and status', async () => {
+  it('filters the current production inventory by name, status, group, and tag', async () => {
     const user = userEvent.setup()
     renderDirectory({
       services: [
         service(),
-        service({ id: 'service-2', name: 'Legacy API', currentStatus: 'DOWN' }),
+        service({
+          id: 'service-2',
+          name: 'Legacy API',
+          currentStatus: 'DOWN',
+          serviceGroup: 'Legacy Systems',
+          tags: ['api', 'legacy'],
+        }),
       ],
     })
 
@@ -138,6 +152,16 @@ describe('ServiceDirectory', () => {
     await user.selectOptions(screen.getByLabelText('Status'), 'HEALTHY')
     expect(screen.getByText('Payments API')).toBeInTheDocument()
     expect(screen.queryByText('Legacy API')).not.toBeInTheDocument()
+
+    await user.selectOptions(screen.getByLabelText('Status'), 'ALL')
+    await user.selectOptions(screen.getByLabelText('Group'), 'Legacy Systems')
+    await user.selectOptions(screen.getByLabelText('Tag'), 'legacy')
+    expect(screen.queryByText('Payments API')).not.toBeInTheDocument()
+    expect(screen.getByText('Legacy API')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Clear' }))
+    expect(screen.getByText('Payments API')).toBeInTheDocument()
+    expect(screen.getByText('Legacy API')).toBeInTheDocument()
   })
 
   it('shows a distinct empty state when active filters have no matches', async () => {
@@ -162,6 +186,12 @@ describe('ServiceDirectory', () => {
     await user.clear(nameInput)
     await user.type(nameInput, 'Payments Platform')
     await user.selectOptions(within(dialog).getByLabelText('Monitor type'), 'MOCK')
+    const groupInput = within(dialog).getByLabelText(/Service group/)
+    await user.clear(groupInput)
+    await user.type(groupInput, 'Core Platform')
+    const tagsInput = within(dialog).getByLabelText(/Tags/)
+    await user.clear(tagsInput)
+    await user.type(tagsInput, 'API, tier-1, api')
     await user.click(within(dialog).getByRole('button', { name: 'Save changes' }))
 
     await waitFor(() => {
@@ -169,6 +199,8 @@ describe('ServiceDirectory', () => {
         name: 'Payments Platform',
         healthUrl: 'http://localhost:8081/health',
         monitorType: 'MOCK',
+        serviceGroup: 'Core Platform',
+        tags: ['api', 'tier-1'],
       })
     })
     await waitFor(() => expect(onChanged).toHaveBeenCalledOnce())

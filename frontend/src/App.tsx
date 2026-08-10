@@ -5,26 +5,29 @@ import { Icon, type IconName } from './components/Icon'
 import { IncidentCenter } from './components/IncidentCenter'
 import { ServiceDetailView } from './components/ServiceDetailView'
 import { ServiceDirectory } from './components/ServiceDirectory'
+import { SloDashboard } from './components/SloDashboard'
+import { PublicStatusPage } from './components/PublicStatusPage'
 import { useDashboardData } from './hooks/useDashboardData'
 import { useFleetInsights } from './hooks/useFleetInsights'
 import type { MetricsWindow } from './types'
 import { formatRefreshAge } from './lib/format'
 
-type AppView = 'overview' | 'services' | 'incidents'
+type AppView = 'overview' | 'services' | 'incidents' | 'reports'
 
 const navigation: { id: AppView; label: string; icon: IconName }[] = [
   { id: 'overview', label: 'Overview', icon: 'overview' },
   { id: 'services', label: 'Services', icon: 'services' },
   { id: 'incidents', label: 'Incidents', icon: 'incidents' },
+  { id: 'reports', label: 'SLO reports', icon: 'reports' },
 ]
 
-function App() {
+function OperatorApp() {
   const [view, setView] = useState<AppView>('overview')
   const [selectedServiceId, setSelectedServiceId] = useState<string | null>(null)
   const [addMonitorOpen, setAddMonitorOpen] = useState(false)
   const [mobileNavOpen, setMobileNavOpen] = useState(false)
   const [currentTime, setCurrentTime] = useState(() => Date.now())
-  const fleetWindow: MetricsWindow = '24h'
+  const [fleetWindow, setFleetWindow] = useState<MetricsWindow>('24h')
 
   const {
     services,
@@ -77,7 +80,9 @@ function App() {
       ? 'Operations overview'
       : view === 'services'
         ? 'Services'
-        : 'Incidents'
+        : view === 'incidents'
+          ? 'Incidents'
+          : 'SLO reports'
 
   return (
     <div className="app-shell">
@@ -227,10 +232,19 @@ function App() {
               onSelectService={selectService}
               onChanged={() => refresh(false)}
             />
-          ) : (
+          ) : view === 'incidents' ? (
             <IncidentCenter
               alerts={alerts}
               onChanged={() => refresh(false)}
+              onSelectService={selectService}
+            />
+          ) : (
+            <SloDashboard
+              services={services}
+              metrics={metrics}
+              window={fleetWindow}
+              loading={insightsLoading}
+              onWindowChange={setFleetWindow}
               onSelectService={selectService}
             />
           )}
@@ -248,6 +262,13 @@ function App() {
       )}
     </div>
   )
+}
+
+function App() {
+  if (window.location.pathname === '/status' || window.location.pathname.startsWith('/status/')) {
+    return <PublicStatusPage />
+  }
+  return <OperatorApp />
 }
 
 export default App

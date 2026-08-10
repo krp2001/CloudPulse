@@ -2,6 +2,9 @@ package com.cloudpulse.model;
 
 import jakarta.persistence.*;
 import java.time.Instant;
+import java.util.Collection;
+import java.util.LinkedHashSet;
+import java.util.Set;
 import java.util.UUID;
 
 @Entity
@@ -17,6 +20,16 @@ public class MonitoredService {
 
     @Column(name = "health_url", nullable = false)
     private String healthUrl;
+
+    @Column(name = "service_group", length = 80)
+    private String serviceGroup;
+
+    @ElementCollection(fetch = FetchType.EAGER)
+    @CollectionTable(
+            name = "monitored_service_tag",
+            joinColumns = @JoinColumn(name = "service_id"))
+    @Column(name = "tag", nullable = false, length = 30)
+    private Set<String> tags = new LinkedHashSet<>();
 
     @Enumerated(EnumType.STRING)
     @Column(name = "monitor_type", nullable = false)
@@ -38,6 +51,9 @@ public class MonitoredService {
 
     @Column(name = "latency_threshold_ms")
     private Long latencyThresholdMs;
+
+    @Column(name = "availability_slo_percent")
+    private Double availabilitySloPercent = 99.0;
 
     // Nullable at the database level so Hibernate can add these columns safely to
     // existing H2/Postgres installations; the domain getters always expose defaults.
@@ -67,6 +83,15 @@ public class MonitoredService {
     public void setName(String name) { this.name = name; }
     public String getHealthUrl() { return healthUrl; }
     public void setHealthUrl(String healthUrl) { this.healthUrl = healthUrl; }
+    public String getServiceGroup() { return serviceGroup; }
+    public void setServiceGroup(String serviceGroup) { this.serviceGroup = serviceGroup; }
+    public Set<String> getTags() { return tags; }
+    public void setTags(Collection<String> tags) {
+        this.tags.clear();
+        if (tags != null) {
+            this.tags.addAll(tags);
+        }
+    }
     public MonitorType getMonitorType() { return monitorType; }
     public void setMonitorType(MonitorType monitorType) { this.monitorType = monitorType; }
     public ServiceStatus getCurrentStatus() { return currentStatus; }
@@ -79,6 +104,12 @@ public class MonitoredService {
     public void setActiveEvaluationStrategy(EvaluationPolicy activeEvaluationStrategy) { this.activeEvaluationStrategy = activeEvaluationStrategy; }
     public Long getLatencyThresholdMs() { return latencyThresholdMs; }
     public void setLatencyThresholdMs(Long latencyThresholdMs) { this.latencyThresholdMs = latencyThresholdMs; }
+    public double getAvailabilitySloPercent() {
+        return availabilitySloPercent == null ? 99.0 : availabilitySloPercent;
+    }
+    public void setAvailabilitySloPercent(double availabilitySloPercent) {
+        this.availabilitySloPercent = availabilitySloPercent;
+    }
     public int getAlertFailureThreshold() { return alertFailureThreshold == null ? 1 : alertFailureThreshold; }
     public void setAlertFailureThreshold(int alertFailureThreshold) { this.alertFailureThreshold = alertFailureThreshold; }
     public int getConsecutiveFailureCount() { return consecutiveFailureCount == null ? 0 : consecutiveFailureCount; }
