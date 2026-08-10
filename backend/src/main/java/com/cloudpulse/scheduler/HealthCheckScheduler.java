@@ -4,6 +4,7 @@ import com.cloudpulse.command.RunHealthCheckCommand;
 import com.cloudpulse.model.MonitorType;
 import com.cloudpulse.model.MonitoredService;
 import com.cloudpulse.monitor.HttpMonitorCreator;
+import com.cloudpulse.monitor.KeywordMonitorCreator;
 import com.cloudpulse.monitor.LoggingMonitorDecorator;
 import com.cloudpulse.monitor.MetricsMonitorDecorator;
 import com.cloudpulse.monitor.MockMonitorCreator;
@@ -35,6 +36,7 @@ public class HealthCheckScheduler {
     private final MonitoredServiceRepository serviceRepository;
     private final HttpMonitorCreator httpMonitorCreator;
     private final MockMonitorCreator mockMonitorCreator;
+    private final KeywordMonitorCreator keywordMonitorCreator;
     private final RunHealthCheckCommandFactory commandFactory;
     private final TaskScheduler taskScheduler;
 
@@ -43,11 +45,13 @@ public class HealthCheckScheduler {
     public HealthCheckScheduler(MonitoredServiceRepository serviceRepository,
                                 HttpMonitorCreator httpMonitorCreator,
                                 MockMonitorCreator mockMonitorCreator,
+                                KeywordMonitorCreator keywordMonitorCreator,
                                 RunHealthCheckCommandFactory commandFactory,
                                 TaskScheduler taskScheduler) {
         this.serviceRepository = serviceRepository;
         this.httpMonitorCreator = httpMonitorCreator;
         this.mockMonitorCreator = mockMonitorCreator;
+        this.keywordMonitorCreator = keywordMonitorCreator;
         this.commandFactory = commandFactory;
         this.taskScheduler = taskScheduler;
     }
@@ -132,6 +136,7 @@ public class HealthCheckScheduler {
         return switch (monitorType) {
             case HTTP -> httpMonitorCreator;
             case MOCK -> mockMonitorCreator;
+            case KEYWORD -> keywordMonitorCreator;
         };
     }
 

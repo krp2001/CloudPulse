@@ -5,6 +5,7 @@ import com.cloudpulse.lifecycle.ServiceStateMachine;
 import com.cloudpulse.model.HealthCheckResult;
 import com.cloudpulse.observer.StatusEventPublisher;
 import com.cloudpulse.repository.AlertRepository;
+import com.cloudpulse.repository.MaintenanceWindowRepository;
 import com.cloudpulse.repository.MonitoredServiceRepository;
 import com.cloudpulse.repository.StatusEventRepository;
 import org.springframework.stereotype.Service;
@@ -20,6 +21,7 @@ public class HealthCheckProcessor {
     public HealthCheckProcessor(StatusEventRepository statusEventRepository,
                                 MonitoredServiceRepository monitoredServiceRepository,
                                 AlertRepository alertRepository,
+                                MaintenanceWindowRepository maintenanceWindowRepository,
                                 HealthEvaluationService evaluationService,
                                 ServiceStateMachine stateMachine,
                                 StatusEventPublisher statusEventPublisher) {
@@ -32,7 +34,8 @@ public class HealthCheckProcessor {
                           stateMachine,
                           statusEventPublisher
                   ))
-                  .setNext(new AlertCreationHandler(alertRepository, monitoredServiceRepository));
+                  .setNext(new AlertCreationHandler(
+                          alertRepository, monitoredServiceRepository, maintenanceWindowRepository));
         this.chainHead = validation;
     }
 

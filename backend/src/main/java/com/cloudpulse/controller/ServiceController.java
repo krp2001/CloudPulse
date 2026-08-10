@@ -7,6 +7,7 @@ import com.cloudpulse.handler.HealthCheckProcessor;
 import com.cloudpulse.model.MonitoredService;
 import com.cloudpulse.model.MonitorType;
 import com.cloudpulse.monitor.HttpMonitorCreator;
+import com.cloudpulse.monitor.KeywordMonitorCreator;
 import com.cloudpulse.monitor.MockMonitorCreator;
 import com.cloudpulse.monitor.ServiceMonitor;
 import com.cloudpulse.monitor.http.SafeUrlValidator;
@@ -37,6 +38,9 @@ import java.util.UUID;
 @RequestMapping("/api/services")
 public class ServiceController {
 
+    /** The only check intervals selectable from the UI: 15s, 30s, 1m, 5m. */
+    static final Set<Long> ALLOWED_CHECK_INTERVALS_SECONDS = Set.of(15L, 30L, 60L, 300L);
+
     private final MonitoredServiceRepository serviceRepository;
     private final HealthCheckResultRepository resultRepository;
     private final StatusEventRepository statusEventRepository;
@@ -44,6 +48,7 @@ public class ServiceController {
     private final HealthCheckProcessor processor;
     private final HttpMonitorCreator httpMonitorCreator;
     private final MockMonitorCreator mockMonitorCreator;
+    private final KeywordMonitorCreator keywordMonitorCreator;
     private final SafeUrlValidator safeUrlValidator;
 
     public ServiceController(MonitoredServiceRepository serviceRepository,
@@ -53,6 +58,7 @@ public class ServiceController {
                              HealthCheckProcessor processor,
                              HttpMonitorCreator httpMonitorCreator,
                              MockMonitorCreator mockMonitorCreator,
+                             KeywordMonitorCreator keywordMonitorCreator,
                              SafeUrlValidator safeUrlValidator) {
         this.serviceRepository = serviceRepository;
         this.resultRepository = resultRepository;
@@ -61,6 +67,7 @@ public class ServiceController {
         this.processor = processor;
         this.httpMonitorCreator = httpMonitorCreator;
         this.mockMonitorCreator = mockMonitorCreator;
+        this.keywordMonitorCreator = keywordMonitorCreator;
         this.safeUrlValidator = safeUrlValidator;
     }
 
@@ -79,11 +86,15 @@ public class ServiceController {
         validateHttpTarget(request);
         MonitoredService service =
                 new MonitoredService(request.name(), request.healthUrl(), request.monitorType());
+        if (request.checkIntervalSeconds() != null) {
+            service.setCheckIntervalSeconds(validatedInterval(request.checkIntervalSeconds()));
+        }
+        service.setExpectedKeyword(validatedKeyword(request));
         applyMetadata(service, request);
         return serviceRepository.save(service);
     }
 
-    /** Updates an existing service's editable fields (name, health URL, monitor type). */
+    /** Updates an existing service's editable fields (name, health URL, monitor type, check interval, keyword, metadata). */
     @PutMapping("/{id}")
     public MonitoredService updateService(@PathVariable UUID id,
                                           @Valid @RequestBody RegisterServiceRequest request) {
@@ -92,6 +103,10 @@ public class ServiceController {
         service.setName(request.name());
         service.setHealthUrl(request.healthUrl());
         service.setMonitorType(request.monitorType());
+        if (request.checkIntervalSeconds() != null) {
+            service.setCheckIntervalSeconds(validatedInterval(request.checkIntervalSeconds()));
+        }
+        service.setExpectedKeyword(validatedKeyword(request));
         applyMetadata(service, request);
         return serviceRepository.save(service);
     }
@@ -115,9 +130,29 @@ public class ServiceController {
     }
 
     private void validateHttpTarget(RegisterServiceRequest request) {
-        if (request.monitorType() == MonitorType.HTTP) {
+        if (request.monitorType() == MonitorType.HTTP || request.monitorType() == MonitorType.KEYWORD) {
             safeUrlValidator.validate(request.healthUrl());
         }
+    }
+
+    /** KEYWORD requires non-blank text to look for; any other type ignores/clears it. */
+    private String validatedKeyword(RegisterServiceRequest request) {
+        if (request.monitorType() != MonitorType.KEYWORD) {
+            return null;
+        }
+        if (request.expectedKeyword() == null || request.expectedKeyword().isBlank()) {
+            throw new IllegalArgumentException("expectedKeyword is required for the KEYWORD monitor type");
+        }
+        return request.expectedKeyword();
+    }
+
+    /** Rejects any interval outside the fixed set the UI offers (15s / 30s / 1m / 5m). */
+    private long validatedInterval(long seconds) {
+        if (!ALLOWED_CHECK_INTERVALS_SECONDS.contains(seconds)) {
+            throw new IllegalArgumentException(
+                    "checkIntervalSeconds must be one of " + ALLOWED_CHECK_INTERVALS_SECONDS);
+        }
+        return seconds;
     }
 
     private void applyMetadata(MonitoredService service, RegisterServiceRequest request) {
@@ -165,6 +200,7 @@ public class ServiceController {
         return switch (service.getMonitorType()) {
             case HTTP -> httpMonitorCreator.createMonitor();
             case MOCK -> mockMonitorCreator.createMonitor();
+            case KEYWORD -> keywordMonitorCreator.createMonitor();
         };
     }
 }

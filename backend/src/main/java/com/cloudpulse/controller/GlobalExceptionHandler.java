@@ -44,6 +44,12 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return build(HttpStatus.CONFLICT, e.getMessage());
     }
 
+    // A new maintenance window would overlap one that already exists for the service.
+    @ExceptionHandler(MaintenanceWindowConflictException.class)
+    public ResponseEntity<ErrorResponse> handleMaintenanceWindowConflict(MaintenanceWindowConflictException e) {
+        return build(HttpStatus.CONFLICT, e.getMessage());
+    }
+
     // Anything genuinely unexpected: log it (so it's diagnosable) and return a generic
     // 500 without leaking internals.
     @ExceptionHandler(Exception.class)

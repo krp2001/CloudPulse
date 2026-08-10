@@ -1,5 +1,5 @@
 // Mirrors backend/src/main/java/com/cloudpulse/model enums exactly.
-export type MonitorType = 'HTTP' | 'MOCK'
+export type MonitorType = 'HTTP' | 'MOCK' | 'KEYWORD'
 
 export type ServiceStatus = 'UNKNOWN' | 'HEALTHY' | 'DEGRADED' | 'DOWN' | 'RECOVERED'
 
@@ -28,13 +28,18 @@ export interface MonitoredService {
   consecutiveFailureCount: number
   createdAt: string
   lastCheckedAt: string | null
+  expectedKeyword: string | null
 }
+
+export type CheckIntervalSeconds = 15 | 30 | 60 | 300
 
 // Mirrors backend/src/main/java/com/cloudpulse/controller/RegisterServiceRequest.java
 export interface RegisterServiceRequest {
   name: string
   healthUrl: string
   monitorType: MonitorType
+  checkIntervalSeconds?: CheckIntervalSeconds
+  expectedKeyword?: string
   serviceGroup: string | null
   tags: string[]
 }
@@ -83,6 +88,33 @@ export interface EvaluationPolicyResponse {
   serviceName: string
   evaluationPolicy: EvaluationPolicy
   currentStatus: ServiceStatus
+}
+
+export type MaintenanceWindowStatus = 'SCHEDULED' | 'ACTIVE' | 'ENDED'
+
+// Mirrors backend/src/main/java/com/cloudpulse/controller/MaintenanceWindowResponse.java
+export interface MaintenanceWindowResponse {
+  id: string
+  serviceId: string
+  serviceName: string
+  startsAt: string
+  endsAt: string
+  reason: string | null
+  status: MaintenanceWindowStatus
+}
+
+export type SslCertificateStatus = 'NOT_APPLICABLE' | 'UNREACHABLE' | 'VALID' | 'EXPIRING_SOON' | 'EXPIRED'
+
+// Mirrors backend/src/main/java/com/cloudpulse/controller/SslCertificateResponse.java
+export interface SslCertificateResponse {
+  serviceId: string
+  applicable: boolean
+  reachable: boolean
+  expiresAt: string | null
+  daysRemaining: number | null
+  subject: string | null
+  message: string
+  status: SslCertificateStatus
 }
 
 // Mirrors backend/src/main/java/com/cloudpulse/controller/ReliabilityPolicyResponse.java

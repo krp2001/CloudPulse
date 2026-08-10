@@ -164,6 +164,21 @@ test('operator can register a monitor, run a check, see its alert, and resolve i
         consecutiveFailureCount: service?.consecutiveFailureCount ?? 0,
       })
     }
+    if (method === 'GET' && path === `/api/services/${serviceId}/ssl-certificate`) {
+      return json(route, {
+        serviceId,
+        applicable: false,
+        reachable: false,
+        expiresAt: null,
+        daysRemaining: null,
+        subject: null,
+        message: 'Not an HTTPS target',
+        status: 'NOT_APPLICABLE',
+      })
+    }
+    if (method === 'GET' && path === `/api/services/${serviceId}/maintenance-windows`) {
+      return json(route, [])
+    }
 
     unexpectedRequests.push(`${method} ${path}`)
     return json(route, { message: `Unexpected E2E request: ${method} ${path}` }, 500)

@@ -12,10 +12,12 @@ import { formatDateTime, formatLatency } from '../lib/format'
 import { EvaluationPolicyControl } from './EvaluationPolicyControl'
 import { HealthCheckTimeline } from './HealthCheckTimeline'
 import { Icon } from './Icon'
+import { MaintenanceWindowControl } from './MaintenanceWindowControl'
 import { PulseRail } from './PulseRail'
 import { ReliabilityPolicyControl } from './ReliabilityPolicyControl'
 import { ServiceControls } from './ServiceControls'
 import { SloTargetControl } from './SloTargetControl'
+import { SslCertificateStatus } from './SslCertificateStatus'
 import { StatusBadge } from './StatusBadge'
 import { StatusTimeline } from './StatusTimeline'
 
@@ -48,6 +50,7 @@ export function ServiceDetailView({
   const [history, setHistory] = useState<HealthCheckResultResponse[] | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [localVersion, setLocalVersion] = useState(0)
+  const [underMaintenance, setUnderMaintenance] = useState(false)
 
   useEffect(() => {
     let cancelled = false
@@ -94,6 +97,12 @@ export function ServiceDetailView({
             <div className="service-detail__title-row">
               <h1>{service.name}</h1>
               <StatusBadge status={service.currentStatus} />
+              {underMaintenance && (
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-purple-100 px-2.5 py-0.5 text-xs font-semibold text-purple-800">
+                  <span className="h-1.5 w-1.5 rounded-full bg-purple-500" aria-hidden="true" />
+                  Maintenance
+                </span>
+              )}
             </div>
             <a href={service.healthUrl} target="_blank" rel="noreferrer">
               {service.healthUrl} <Icon name="external" className="h-3.5 w-3.5" />
@@ -170,6 +179,12 @@ export function ServiceDetailView({
           <ReliabilityPolicyControl service={service} onChanged={handleChanged} />
           <SloTargetControl service={service} onChanged={handleChanged} />
           <ServiceControls service={service} onChanged={handleChanged} />
+          <SslCertificateStatus service={service} />
+          <MaintenanceWindowControl
+            service={service}
+            onChanged={handleChanged}
+            onActiveWindowChange={setUnderMaintenance}
+          />
         </aside>
       </div>
 

@@ -32,6 +32,7 @@ function service(overrides: Partial<MonitoredService> = {}): MonitoredService {
     consecutiveFailureCount: 0,
     createdAt: '2026-08-01T12:00:00Z',
     lastCheckedAt: '2026-08-08T12:00:00Z',
+    expectedKeyword: null,
     ...overrides,
   }
 }
@@ -199,6 +200,7 @@ describe('ServiceDirectory', () => {
         name: 'Payments Platform',
         healthUrl: 'http://localhost:8081/health',
         monitorType: 'MOCK',
+        checkIntervalSeconds: 15,
         serviceGroup: 'Core Platform',
         tags: ['api', 'tier-1'],
       })

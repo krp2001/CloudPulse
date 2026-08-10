@@ -30,6 +30,7 @@ const createdService: MonitoredService = {
   consecutiveFailureCount: 0,
   createdAt: '2026-08-09T12:00:00Z',
   lastCheckedAt: null,
+  expectedKeyword: null,
 }
 
 describe('AddMonitorWizard', () => {
@@ -76,6 +77,7 @@ describe('AddMonitorWizard', () => {
         name: 'Notion',
         healthUrl: 'https://notion.com',
         monitorType: 'HTTP',
+        checkIntervalSeconds: 15,
         serviceGroup: 'Productivity',
         tags: ['saas', 'external'],
       })
