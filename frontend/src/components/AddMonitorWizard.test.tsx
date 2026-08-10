@@ -24,6 +24,7 @@ const createdService: MonitoredService = {
   activeEvaluationStrategy: 'NORMAL',
   createdAt: '2026-08-09T12:00:00Z',
   lastCheckedAt: null,
+  expectedKeyword: null,
 }
 
 describe('AddMonitorWizard', () => {

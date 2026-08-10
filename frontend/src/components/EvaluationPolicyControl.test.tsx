@@ -22,6 +22,7 @@ const monitoredService: MonitoredService = {
   activeEvaluationStrategy: 'NORMAL',
   createdAt: '2026-08-01T12:00:00Z',
   lastCheckedAt: '2026-08-08T12:00:00Z',
+  expectedKeyword: null,
 }
 
 describe('EvaluationPolicyControl', () => {

@@ -80,6 +80,7 @@ export function ServiceDirectory({
             healthUrl: editing.healthUrl,
             monitorType: editing.monitorType,
             checkIntervalSeconds: editing.checkIntervalSeconds as RegisterServiceRequest['checkIntervalSeconds'],
+            expectedKeyword: editing.expectedKeyword ?? undefined,
           }}
           onSubmit={handleEdit}
           onClose={() => setEditing(null)}

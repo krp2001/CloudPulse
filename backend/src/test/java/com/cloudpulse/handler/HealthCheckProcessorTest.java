@@ -19,6 +19,7 @@ import com.cloudpulse.model.Severity;
 import com.cloudpulse.model.StatusEvent;
 import com.cloudpulse.observer.StatusEventPublisher;
 import com.cloudpulse.repository.AlertRepository;
+import com.cloudpulse.repository.MaintenanceWindowRepository;
 import com.cloudpulse.repository.MonitoredServiceRepository;
 import com.cloudpulse.repository.StatusEventRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -28,6 +29,7 @@ import org.mockito.ArgumentCaptor;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
 // Tests for the whole Chain of Responsibility, run through HealthCheckProcessor
@@ -37,6 +39,7 @@ class HealthCheckProcessorTest {
     private AlertRepository alertRepository;
     private StatusEventRepository statusEventRepository;
     private MonitoredServiceRepository monitoredServiceRepository;
+    private MaintenanceWindowRepository maintenanceWindowRepository;
     private HealthCheckProcessor processor;
 
     @BeforeEach
@@ -44,10 +47,12 @@ class HealthCheckProcessorTest {
         alertRepository = mock(AlertRepository.class);
         statusEventRepository = mock(StatusEventRepository.class);
         monitoredServiceRepository = mock(MonitoredServiceRepository.class);
+        maintenanceWindowRepository = mock(MaintenanceWindowRepository.class);
         processor = new HealthCheckProcessor(
                 statusEventRepository,
                 monitoredServiceRepository,
                 alertRepository,
+                maintenanceWindowRepository,
                 new HealthEvaluationService(List.of(
                         new NormalHealthStrategy(),
                         new StrictHealthStrategy()
@@ -121,6 +126,20 @@ class HealthCheckProcessorTest {
         verify(statusEventRepository, never()).save(any());
         verify(monitoredServiceRepository, never()).save(any());
         verify(alertRepository, never()).save(any());
+    }
+
+    @Test
+    void unreachableService_underMaintenance_suppressesAlertButStillTransitions() {
+        MonitoredService service = serviceWithStatus(ServiceStatus.HEALTHY);
+        when(maintenanceWindowRepository.existsByService_IdAndStartsAtLessThanEqualAndEndsAtGreaterThan(
+                any(), any(), any())).thenReturn(true);
+
+        processor.process(resultFor(service, false, 0, 5000));
+
+        // The lifecycle/status-event side still runs; only alerting is suppressed.
+        assertEquals(ServiceStatus.DOWN, service.getCurrentStatus());
+        verify(statusEventRepository).save(any(StatusEvent.class));
+        verify(alertRepository, never()).save(any(Alert.class));
     }
 
     @Test

@@ -10,7 +10,7 @@ interface ServiceFormProps {
   onClose: () => void
 }
 
-const MONITOR_TYPES: MonitorType[] = ['HTTP', 'MOCK']
+const MONITOR_TYPES: MonitorType[] = ['HTTP', 'MOCK', 'KEYWORD']
 
 const CHECK_INTERVALS: { value: CheckIntervalSeconds; label: string }[] = [
   { value: 15, label: '15 seconds' },
@@ -33,6 +33,7 @@ export function ServiceForm({ title, submitLabel, initial, onSubmit, onClose }: 
   const [checkIntervalSeconds, setCheckIntervalSeconds] = useState<CheckIntervalSeconds>(
     initial?.checkIntervalSeconds ?? 15,
   )
+  const [expectedKeyword, setExpectedKeyword] = useState(initial?.expectedKeyword ?? '')
   const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
 
@@ -41,7 +42,13 @@ export function ServiceForm({ title, submitLabel, initial, onSubmit, onClose }: 
     setError(null)
     setSubmitting(true)
     try {
-      await onSubmit({ name, healthUrl, monitorType, checkIntervalSeconds })
+      await onSubmit({
+        name,
+        healthUrl,
+        monitorType,
+        checkIntervalSeconds,
+        ...(monitorType === 'KEYWORD' ? { expectedKeyword } : {}),
+      })
       // On success the parent closes this form; nothing more to do here.
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Something went wrong')
@@ -104,6 +111,21 @@ export function ServiceForm({ title, submitLabel, initial, onSubmit, onClose }: 
               ))}
             </select>
           </div>
+
+          {monitorType === 'KEYWORD' && (
+            <div>
+              <label htmlFor="service-expected-keyword" className={labelClassName}>Expected keyword</label>
+              <input
+                id="service-expected-keyword"
+                type="text"
+                value={expectedKeyword}
+                onChange={(e) => setExpectedKeyword(e.target.value)}
+                required
+                placeholder="All Systems Operational"
+                className={inputClassName}
+              />
+            </div>
+          )}
 
           <div>
             <label htmlFor="service-check-interval" className={labelClassName}>Check interval</label>

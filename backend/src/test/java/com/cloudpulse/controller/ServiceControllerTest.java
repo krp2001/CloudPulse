@@ -16,6 +16,7 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import java.util.UUID;
 
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -30,7 +31,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
-@TestPropertySource(properties = "cloudpulse.scheduler.enabled=false")
+@TestPropertySource(properties = {
+        "cloudpulse.scheduler.enabled=false",
+        "cloudpulse.http.allowed-hosts=localhost,keyword.example"
+})
 class ServiceControllerTest {
 
     @Autowired
@@ -106,6 +110,50 @@ class ServiceControllerTest {
                         .contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.checkIntervalSeconds").value(60));
+    }
+
+    @Test
+    void register_keywordService_withExpectedKeyword_succeeds() throws Exception {
+        String body = objectMapper.writeValueAsString(new RegisterServiceRequest(
+                "Status Page", "https://keyword.example/status", MonitorType.KEYWORD, null, "All Systems Operational"));
+
+        mockMvc.perform(post("/api/services").contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.monitorType").value("KEYWORD"))
+                .andExpect(jsonPath("$.expectedKeyword").value("All Systems Operational"));
+    }
+
+    @Test
+    void register_keywordService_missingKeyword_returns400() throws Exception {
+        String body = objectMapper.writeValueAsString(new RegisterServiceRequest(
+                "Status Page", "https://keyword.example/status", MonitorType.KEYWORD, null, null));
+
+        mockMvc.perform(post("/api/services").contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("expectedKeyword is required for the KEYWORD monitor type"));
+    }
+
+    @Test
+    void register_keywordService_blankKeyword_returns400() throws Exception {
+        String body = objectMapper.writeValueAsString(new RegisterServiceRequest(
+                "Status Page", "https://keyword.example/status", MonitorType.KEYWORD, null, "   "));
+
+        mockMvc.perform(post("/api/services").contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void register_nonKeywordService_ignoresExpectedKeyword() throws Exception {
+        String body = objectMapper.writeValueAsString(new RegisterServiceRequest(
+                "Notification", "http://localhost:8083/health", MonitorType.MOCK, null, "irrelevant"));
+
+        String response = mockMvc.perform(
+                        post("/api/services").contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+
+        UUID id = UUID.fromString(objectMapper.readTree(response).get("id").asText());
+        assertNull(serviceRepository.findById(id).orElseThrow().getExpectedKeyword());
     }
 
     @Test

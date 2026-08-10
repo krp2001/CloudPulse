@@ -3,6 +3,7 @@ package com.cloudpulse.scheduler;
 import com.cloudpulse.model.MonitorType;
 import com.cloudpulse.model.MonitoredService;
 import com.cloudpulse.monitor.HttpMonitorCreator;
+import com.cloudpulse.monitor.KeywordMonitorCreator;
 import com.cloudpulse.monitor.MockMonitorCreator;
 import com.cloudpulse.monitor.ServiceMonitor;
 import com.cloudpulse.repository.MonitoredServiceRepository;
@@ -30,6 +31,7 @@ class HealthCheckSchedulerTest {
     private MonitoredServiceRepository serviceRepository;
     private HttpMonitorCreator httpMonitorCreator;
     private MockMonitorCreator mockMonitorCreator;
+    private KeywordMonitorCreator keywordMonitorCreator;
     private RunHealthCheckCommandFactory commandFactory;
     private TaskScheduler taskScheduler;
     private HealthCheckScheduler scheduler;
@@ -39,6 +41,7 @@ class HealthCheckSchedulerTest {
         serviceRepository = mock(MonitoredServiceRepository.class);
         httpMonitorCreator = mock(HttpMonitorCreator.class);
         mockMonitorCreator = mock(MockMonitorCreator.class);
+        keywordMonitorCreator = mock(KeywordMonitorCreator.class);
         commandFactory = mock(RunHealthCheckCommandFactory.class);
         taskScheduler = mock(TaskScheduler.class);
 
@@ -49,7 +52,8 @@ class HealthCheckSchedulerTest {
                 .thenAnswer(invocation -> mock(ScheduledFuture.class));
 
         scheduler = new HealthCheckScheduler(
-                serviceRepository, httpMonitorCreator, mockMonitorCreator, commandFactory, taskScheduler);
+                serviceRepository, httpMonitorCreator, mockMonitorCreator, keywordMonitorCreator,
+                commandFactory, taskScheduler);
     }
 
     private MonitoredService service(String name, boolean enabled, long intervalSeconds) throws Exception {
