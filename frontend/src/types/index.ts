@@ -20,6 +20,9 @@ export interface MonitoredService {
   enabled: boolean
   checkIntervalSeconds: number
   activeEvaluationStrategy: EvaluationPolicy
+  latencyThresholdMs: number | null
+  alertFailureThreshold: number
+  consecutiveFailureCount: number
   createdAt: string
   lastCheckedAt: string | null
   expectedKeyword: string | null
@@ -107,6 +110,17 @@ export interface SslCertificateResponse {
   subject: string | null
   message: string
   status: SslCertificateStatus
+}
+
+// Mirrors backend/src/main/java/com/cloudpulse/controller/ReliabilityPolicyResponse.java
+export interface ReliabilityPolicyResponse {
+  serviceId: string
+  serviceName: string
+  evaluationPolicy: EvaluationPolicy
+  latencyThresholdMs: number | null
+  effectiveLatencyThresholdMs: number
+  alertFailureThreshold: number
+  consecutiveFailureCount: number
 }
 
 export type MetricsWindow = '1h' | '6h' | '24h' | '7d'

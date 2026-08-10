@@ -27,6 +27,7 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
 import java.util.List;
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
@@ -155,5 +156,69 @@ class HealthCheckProcessorTest {
         assertEquals(AlertStatus.RESOLVED, open.getStatus());
         assertNotNull(open.getResolvedAt());
         verify(alertRepository).save(open);
+    }
+
+    @Test
+    void delaysAlertUntilTheConfiguredUnhealthyCheckThreshold() {
+        MonitoredService service = serviceWithStatus(ServiceStatus.HEALTHY);
+        service.setAlertFailureThreshold(2);
+
+        processor.process(resultFor(service, false, 0, 5_000));
+
+        assertEquals(ServiceStatus.DOWN, service.getCurrentStatus());
+        assertEquals(1, service.getConsecutiveFailureCount());
+        verify(alertRepository, never()).save(any(Alert.class));
+
+        processor.process(resultFor(service, false, 0, 5_000));
+
+        assertEquals(2, service.getConsecutiveFailureCount());
+        verify(alertRepository).save(argThat(alert -> alert.getSeverity() == Severity.CRITICAL));
+    }
+
+    @Test
+    void reopensResolvedAlertWhenTheSameUnhealthySequenceContinues() {
+        MonitoredService service = serviceWithStatus(ServiceStatus.HEALTHY);
+        service.setAlertFailureThreshold(1);
+        when(alertRepository.findByService_IdOrderByCreatedAtDesc(nullable(UUID.class)))
+                .thenReturn(List.of());
+
+        processor.process(resultFor(service, false, 0, 5_000));
+
+        ArgumentCaptor<Alert> captor = ArgumentCaptor.forClass(Alert.class);
+        verify(alertRepository).save(captor.capture());
+        Alert incident = captor.getValue();
+        incident.setStatus(AlertStatus.RESOLVED);
+        incident.setResolvedAt(java.time.Instant.now());
+        clearInvocations(alertRepository);
+        when(alertRepository.findByService_IdOrderByCreatedAtDesc(nullable(UUID.class)))
+                .thenReturn(List.of(incident));
+
+        processor.process(resultFor(service, false, 0, 5_000));
+
+        assertEquals(AlertStatus.OPEN, incident.getStatus());
+        assertNull(incident.getResolvedAt());
+        verify(alertRepository).save(incident);
+    }
+
+    @Test
+    void severityEscalationDoesNotReopenAnOlderHistoricalAlert() {
+        MonitoredService service = serviceWithStatus(ServiceStatus.DEGRADED);
+        service.setAlertFailureThreshold(1);
+        service.recordUnhealthyCheck();
+        Alert latestWarning = new Alert(service, Severity.WARNING, "was degraded");
+        latestWarning.setStatus(AlertStatus.RESOLVED);
+        Alert olderCritical = new Alert(service, Severity.CRITICAL, "older outage");
+        olderCritical.setStatus(AlertStatus.RESOLVED);
+        when(alertRepository.findByService_IdOrderByCreatedAtDesc(nullable(UUID.class)))
+                .thenReturn(List.of(latestWarning, olderCritical));
+
+        processor.process(resultFor(service, false, 0, 5_000));
+
+        assertEquals(AlertStatus.RESOLVED, olderCritical.getStatus());
+        verify(alertRepository, never()).save(olderCritical);
+        verify(alertRepository).save(argThat(alert ->
+                alert != latestWarning
+                        && alert != olderCritical
+                        && alert.getSeverity() == Severity.CRITICAL));
     }
 }

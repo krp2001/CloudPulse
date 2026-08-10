@@ -31,7 +31,8 @@ public class LatencyHandler extends ResultHandler {
 
         ServiceStatus status = evaluationService.evaluate(
                 result.getService().getActiveEvaluationStrategy(),
-                snapshot
+                snapshot,
+                result.getService().getLatencyThresholdMs()
         );
 
         result.setEvaluatedStatus(status);
