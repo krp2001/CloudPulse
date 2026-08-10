@@ -3,8 +3,11 @@ import { acknowledgeAlert, resolveAlert } from '../api/alerts'
 import type { AlertResponse, AlertStatus } from '../types'
 import { formatDateTime } from '../lib/format'
 import { Icon } from './Icon'
+import { IncidentWorkspace } from './IncidentWorkspace'
+import { NotificationCenter } from './NotificationCenter'
 
 type IncidentFilter = 'ACTIVE' | AlertStatus | 'ALL'
+type IncidentSection = 'INCIDENTS' | 'NOTIFICATIONS'
 
 export function IncidentCenter({
   alerts,
@@ -16,6 +19,8 @@ export function IncidentCenter({
   onSelectService: (serviceId: string) => void
 }) {
   const [filter, setFilter] = useState<IncidentFilter>('ACTIVE')
+  const [section, setSection] = useState<IncidentSection>('INCIDENTS')
+  const [selectedIncident, setSelectedIncident] = useState<AlertResponse | null>(null)
   const [busyId, setBusyId] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
 
@@ -46,13 +51,51 @@ export function IncidentCenter({
 
   return (
     <div className="incident-center">
+      {selectedIncident && (
+        <IncidentWorkspace
+          alert={selectedIncident}
+          onClose={() => setSelectedIncident(null)}
+          onSelectService={(serviceId) => {
+            setSelectedIncident(null)
+            onSelectService(serviceId)
+          }}
+        />
+      )}
+
       <header className="view-header">
         <div>
           <p className="eyebrow">Response desk</p>
           <h1>Incident center</h1>
-          <p>Acknowledge ownership, inspect the source service, and close resolved signals.</p>
+          <p>Coordinate incident ownership, response notes, and outbound alert delivery.</p>
         </div>
       </header>
+
+      <div className="incident-section-tabs" role="tablist" aria-label="Incident center sections">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={section === 'INCIDENTS'}
+          className={section === 'INCIDENTS' ? 'incident-section-tabs__active' : ''}
+          onClick={() => setSection('INCIDENTS')}
+        >
+          {section === 'NOTIFICATIONS' && <Icon name="arrow-left" className="h-3.5 w-3.5" />}
+          Incidents <span>{counts.open + counts.acknowledged}</span>
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={section === 'NOTIFICATIONS'}
+          className={section === 'NOTIFICATIONS' ? 'incident-section-tabs__active' : ''}
+          onClick={() => setSection('NOTIFICATIONS')}
+        >
+          Notifications
+        </button>
+      </div>
+
+      {section === 'NOTIFICATIONS' ? (
+        <NotificationCenter />
+      ) : (
+        <>
 
       <section className="incident-summary" aria-label="Incident status summary">
         <article><span className="incident-dot incident-dot--critical" /><div><strong>{counts.open}</strong><p>Open</p></div></article>
@@ -106,11 +149,14 @@ export function IncidentCenter({
                   </div>
                   <dl>
                     <div><dt>Raised</dt><dd>{formatDateTime(alert.createdAt)}</dd></div>
-                    <div><dt>Owner</dt><dd>{alert.acknowledgedBy ?? 'Unassigned'}</dd></div>
+                    <div><dt>Acknowledged by</dt><dd>{alert.acknowledgedBy ?? 'Nobody yet'}</dd></div>
                     <div><dt>Severity</dt><dd>{alert.severity}</dd></div>
                   </dl>
                 </div>
                 <div className="incident-card__actions">
+                  <button type="button" className="button button--secondary" onClick={() => setSelectedIncident(alert)}>
+                    Manage incident
+                  </button>
                   {alert.serviceId && (
                     <button type="button" className="button button--secondary" onClick={() => onSelectService(alert.serviceId!)}>
                       Inspect service
@@ -141,6 +187,8 @@ export function IncidentCenter({
             )
           })}
         </div>
+      )}
+        </>
       )}
     </div>
   )

@@ -58,6 +58,51 @@ export interface AlertResponse {
   resolvedAt: string | null
 }
 
+export type IncidentActivityType = 'ACKNOWLEDGED' | 'ASSIGNED' | 'NOTE' | 'RESOLVED'
+
+export interface IncidentActivityResponse {
+  id: string
+  type: IncidentActivityType
+  author: string
+  detail: string
+  createdAt: string
+}
+
+export interface IncidentResponse {
+  alertId: string
+  owner: string | null
+  activity: IncidentActivityResponse[]
+}
+
+export type WebhookProvider = 'SLACK' | 'TEAMS' | 'DISCORD'
+
+export interface WebhookTargetResponse {
+  id: string
+  provider: WebhookProvider
+  url: string
+  label: string | null
+  enabled: boolean
+  createdAt: string
+}
+
+export interface RegisterWebhookRequest {
+  provider: WebhookProvider
+  url: string
+  label?: string
+}
+
+export interface NotificationDeliveryResponse {
+  id: string
+  provider: WebhookProvider
+  targetUrl: string
+  serviceName: string | null
+  message: string
+  success: boolean
+  httpStatus: number
+  error: string | null
+  sentAt: string
+}
+
 // Mirrors backend/src/main/java/com/cloudpulse/controller/StatusEventResponse.java
 export interface StatusEventResponse {
   id: string
