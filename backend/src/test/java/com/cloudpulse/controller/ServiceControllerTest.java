@@ -59,6 +59,56 @@ class ServiceControllerTest {
     }
 
     @Test
+    void register_withCheckInterval_appliesIt() throws Exception {
+        String body = objectMapper.writeValueAsString(
+                new RegisterServiceRequest("Batch Job", "http://localhost:8085/health", MonitorType.MOCK, 60L));
+
+        mockMvc.perform(post("/api/services").contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.checkIntervalSeconds").value(60));
+    }
+
+    @Test
+    void register_withUnsupportedCheckInterval_returns400() throws Exception {
+        String body = objectMapper.writeValueAsString(
+                new RegisterServiceRequest("Batch Job", "http://localhost:8085/health", MonitorType.MOCK, 45L));
+
+        mockMvc.perform(post("/api/services").contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400));
+    }
+
+    @Test
+    void update_withCheckInterval_appliesIt() throws Exception {
+        MonitoredService service = serviceRepository.save(
+                new MonitoredService("Reports", "http://localhost:8081/health", MonitorType.MOCK));
+
+        String body = objectMapper.writeValueAsString(
+                new RegisterServiceRequest("Reports", "http://localhost:8081/health", MonitorType.MOCK, 300L));
+
+        mockMvc.perform(put("/api/services/{id}", service.getId())
+                        .contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.checkIntervalSeconds").value(300));
+    }
+
+    @Test
+    void update_omittingCheckInterval_leavesItUnchanged() throws Exception {
+        MonitoredService service = serviceRepository.save(
+                new MonitoredService("Reports", "http://localhost:8081/health", MonitorType.MOCK));
+        service.setCheckIntervalSeconds(60);
+        serviceRepository.save(service);
+
+        String body = objectMapper.writeValueAsString(
+                new RegisterServiceRequest("Reports v2", "http://localhost:8081/health", MonitorType.MOCK));
+
+        mockMvc.perform(put("/api/services/{id}", service.getId())
+                        .contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.checkIntervalSeconds").value(60));
+    }
+
+    @Test
     void registerHttpService_rejectsPrivateAddress() throws Exception {
         String body = objectMapper.writeValueAsString(
                 new RegisterServiceRequest("Unsafe", "http://127.0.0.1/internal", MonitorType.HTTP));

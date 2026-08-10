@@ -28,11 +28,15 @@ import org.springframework.http.HttpStatus;
 
 import java.util.List;
 import java.util.NoSuchElementException;
+import java.util.Set;
 import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/services")
 public class ServiceController {
+
+    /** The only check intervals selectable from the UI: 15s, 30s, 1m, 5m. */
+    static final Set<Long> ALLOWED_CHECK_INTERVALS_SECONDS = Set.of(15L, 30L, 60L, 300L);
 
     private final MonitoredServiceRepository serviceRepository;
     private final HealthCheckResultRepository resultRepository;
@@ -76,10 +80,13 @@ public class ServiceController {
         validateHttpTarget(request);
         MonitoredService service =
                 new MonitoredService(request.name(), request.healthUrl(), request.monitorType());
+        if (request.checkIntervalSeconds() != null) {
+            service.setCheckIntervalSeconds(validatedInterval(request.checkIntervalSeconds()));
+        }
         return serviceRepository.save(service);
     }
 
-    /** Updates an existing service's editable fields (name, health URL, monitor type). */
+    /** Updates an existing service's editable fields (name, health URL, monitor type, check interval). */
     @PutMapping("/{id}")
     public MonitoredService updateService(@PathVariable UUID id,
                                           @Valid @RequestBody RegisterServiceRequest request) {
@@ -88,6 +95,9 @@ public class ServiceController {
         service.setName(request.name());
         service.setHealthUrl(request.healthUrl());
         service.setMonitorType(request.monitorType());
+        if (request.checkIntervalSeconds() != null) {
+            service.setCheckIntervalSeconds(validatedInterval(request.checkIntervalSeconds()));
+        }
         return serviceRepository.save(service);
     }
 
@@ -113,6 +123,15 @@ public class ServiceController {
         if (request.monitorType() == MonitorType.HTTP) {
             safeUrlValidator.validate(request.healthUrl());
         }
+    }
+
+    /** Rejects any interval outside the fixed set the UI offers (15s / 30s / 1m / 5m). */
+    private long validatedInterval(long seconds) {
+        if (!ALLOWED_CHECK_INTERVALS_SECONDS.contains(seconds)) {
+            throw new IllegalArgumentException(
+                    "checkIntervalSeconds must be one of " + ALLOWED_CHECK_INTERVALS_SECONDS);
+        }
+        return seconds;
     }
 
     /** Runs an immediate manual health check via {@link RunHealthCheckCommand} and returns the updated service. */

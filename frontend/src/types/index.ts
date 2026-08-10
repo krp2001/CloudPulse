@@ -24,11 +24,14 @@ export interface MonitoredService {
   lastCheckedAt: string | null
 }
 
+export type CheckIntervalSeconds = 15 | 30 | 60 | 300
+
 // Mirrors backend/src/main/java/com/cloudpulse/controller/RegisterServiceRequest.java
 export interface RegisterServiceRequest {
   name: string
   healthUrl: string
   monitorType: MonitorType
+  checkIntervalSeconds?: CheckIntervalSeconds
 }
 
 // Mirrors backend/src/main/java/com/cloudpulse/controller/AlertResponse.java

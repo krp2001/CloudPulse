@@ -1,9 +1,16 @@
 import { useId, useMemo, useState } from 'react'
 import { probeService, registerService } from '../api/services'
 import { useDialogFocus } from '../hooks/useDialogFocus'
-import type { MonitoredService, ProbeServiceResponse } from '../types'
+import type { CheckIntervalSeconds, MonitoredService, ProbeServiceResponse } from '../types'
 import { formatLatency } from '../lib/format'
 import { Icon } from './Icon'
+
+const CHECK_INTERVALS: { value: CheckIntervalSeconds; label: string }[] = [
+  { value: 15, label: '15 seconds' },
+  { value: 30, label: '30 seconds' },
+  { value: 60, label: '1 minute' },
+  { value: 300, label: '5 minutes' },
+]
 
 function normalizeUrl(value: string): string {
   const trimmed = value.trim()
@@ -35,6 +42,7 @@ export function AddMonitorWizard({
   const [probing, setProbing] = useState(false)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [checkIntervalSeconds, setCheckIntervalSeconds] = useState<CheckIntervalSeconds>(15)
 
   const normalizedUrl = useMemo(() => normalizeUrl(healthUrl), [healthUrl])
   const verified = Boolean(probe?.reachable && probedUrl === normalizedUrl)
@@ -84,6 +92,7 @@ export function AddMonitorWizard({
         name: name.trim(),
         healthUrl: normalizedUrl,
         monitorType: 'HTTP',
+        checkIntervalSeconds,
       })
       await onCreated(service)
       onClose()
@@ -177,11 +186,28 @@ export function AddMonitorWizard({
             <p>Use the name your team will recognize during an incident.</p>
           </div>
 
+          <div className="form-field">
+            <label htmlFor="monitor-check-interval">Check interval</label>
+            <select
+              id="monitor-check-interval"
+              value={checkIntervalSeconds}
+              onChange={(event) => setCheckIntervalSeconds(Number(event.target.value) as CheckIntervalSeconds)}
+            >
+              {CHECK_INTERVALS.map(({ value, label }) => (
+                <option key={value} value={value}>{label}</option>
+              ))}
+            </select>
+            <p>How often CloudPulse checks this endpoint. Change it later from the monitor's edit dialog.</p>
+          </div>
+
           <div className="monitor-summary">
             <Icon name="shield" className="h-5 w-5" />
             <div>
               <strong>Safe HTTP monitoring</strong>
-              <p>Checks run every 15 seconds. Evaluation starts in Normal mode and can be tightened later.</p>
+              <p>
+                Checks run every {CHECK_INTERVALS.find((i) => i.value === checkIntervalSeconds)?.label ?? '15 seconds'}.
+                Evaluation starts in Normal mode and can be tightened later.
+              </p>
             </div>
           </div>
 

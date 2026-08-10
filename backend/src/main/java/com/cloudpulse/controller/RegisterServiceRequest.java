@@ -4,8 +4,18 @@ import com.cloudpulse.model.MonitorType;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 
+/**
+ * checkIntervalSeconds is optional: omit it to keep the default (create) or leave the
+ * existing value unchanged (update). When present it must be one of
+ * {@link ServiceController#ALLOWED_CHECK_INTERVALS_SECONDS}.
+ */
 public record RegisterServiceRequest(
         @NotBlank String name,
         @NotBlank String healthUrl,
-        @NotNull MonitorType monitorType) {
+        @NotNull MonitorType monitorType,
+        Long checkIntervalSeconds) {
+
+    public RegisterServiceRequest(String name, String healthUrl, MonitorType monitorType) {
+        this(name, healthUrl, monitorType, null);
+    }
 }

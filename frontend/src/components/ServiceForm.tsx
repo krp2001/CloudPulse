@@ -1,6 +1,6 @@
 import { useId, useState } from 'react'
 import { useDialogFocus } from '../hooks/useDialogFocus'
-import type { MonitorType, RegisterServiceRequest } from '../types'
+import type { CheckIntervalSeconds, MonitorType, RegisterServiceRequest } from '../types'
 
 interface ServiceFormProps {
   title: string
@@ -11,6 +11,13 @@ interface ServiceFormProps {
 }
 
 const MONITOR_TYPES: MonitorType[] = ['HTTP', 'MOCK']
+
+const CHECK_INTERVALS: { value: CheckIntervalSeconds; label: string }[] = [
+  { value: 15, label: '15 seconds' },
+  { value: 30, label: '30 seconds' },
+  { value: 60, label: '1 minute' },
+  { value: 300, label: '5 minutes' },
+]
 
 const inputClassName =
   'w-full rounded-md border border-gray-300 px-3 py-1.5 text-sm text-gray-900 focus:border-blue-500'
@@ -23,6 +30,9 @@ export function ServiceForm({ title, submitLabel, initial, onSubmit, onClose }: 
   const [name, setName] = useState(initial?.name ?? '')
   const [healthUrl, setHealthUrl] = useState(initial?.healthUrl ?? '')
   const [monitorType, setMonitorType] = useState<MonitorType>(initial?.monitorType ?? 'HTTP')
+  const [checkIntervalSeconds, setCheckIntervalSeconds] = useState<CheckIntervalSeconds>(
+    initial?.checkIntervalSeconds ?? 15,
+  )
   const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
 
@@ -31,7 +41,7 @@ export function ServiceForm({ title, submitLabel, initial, onSubmit, onClose }: 
     setError(null)
     setSubmitting(true)
     try {
-      await onSubmit({ name, healthUrl, monitorType })
+      await onSubmit({ name, healthUrl, monitorType, checkIntervalSeconds })
       // On success the parent closes this form; nothing more to do here.
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Something went wrong')
@@ -91,6 +101,20 @@ export function ServiceForm({ title, submitLabel, initial, onSubmit, onClose }: 
             >
               {MONITOR_TYPES.map((type) => (
                 <option key={type} value={type}>{type}</option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label htmlFor="service-check-interval" className={labelClassName}>Check interval</label>
+            <select
+              id="service-check-interval"
+              value={checkIntervalSeconds}
+              onChange={(e) => setCheckIntervalSeconds(Number(e.target.value) as CheckIntervalSeconds)}
+              className={inputClassName}
+            >
+              {CHECK_INTERVALS.map(({ value, label }) => (
+                <option key={value} value={value}>{label}</option>
               ))}
             </select>
           </div>

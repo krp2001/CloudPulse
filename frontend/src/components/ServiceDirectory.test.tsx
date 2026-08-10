@@ -166,6 +166,7 @@ describe('ServiceDirectory', () => {
         name: 'Payments Platform',
         healthUrl: 'http://localhost:8081/health',
         monitorType: 'MOCK',
+        checkIntervalSeconds: 15,
       })
     })
     await waitFor(() => expect(onChanged).toHaveBeenCalledOnce())

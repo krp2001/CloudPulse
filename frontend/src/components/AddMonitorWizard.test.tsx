@@ -67,6 +67,7 @@ describe('AddMonitorWizard', () => {
         name: 'Notion',
         healthUrl: 'https://notion.com',
         monitorType: 'HTTP',
+        checkIntervalSeconds: 15,
       })
     })
     expect(onCreated).toHaveBeenCalledWith(createdService)
