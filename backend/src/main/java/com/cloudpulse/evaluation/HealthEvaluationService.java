@@ -21,11 +21,35 @@ public class HealthEvaluationService {
             EvaluationPolicy policy,
             HealthCheckSnapshot snapshot
     ) {
+        return evaluate(policy, snapshot, null);
+    }
+
+    public ServiceStatus evaluate(
+            EvaluationPolicy policy,
+            HealthCheckSnapshot snapshot,
+            Long latencyThresholdOverrideMs
+    ) {
         HealthEvaluationStrategy strategy = strategies.get(policy);
         if (strategy == null) {
             throw new IllegalArgumentException("No evaluation strategy registered for " + policy);
         }
-        return strategy.evaluate(snapshot);
+        return strategy.evaluate(
+                snapshot,
+                effectiveLatencyThresholdMs(policy, latencyThresholdOverrideMs)
+        );
+    }
+
+    public long effectiveLatencyThresholdMs(
+            EvaluationPolicy policy,
+            Long latencyThresholdOverrideMs
+    ) {
+        HealthEvaluationStrategy strategy = strategies.get(policy);
+        if (strategy == null) {
+            throw new IllegalArgumentException("No evaluation strategy registered for " + policy);
+        }
+        return latencyThresholdOverrideMs != null
+                ? latencyThresholdOverrideMs
+                : strategy.defaultLatencyThresholdMs();
     }
 
 }

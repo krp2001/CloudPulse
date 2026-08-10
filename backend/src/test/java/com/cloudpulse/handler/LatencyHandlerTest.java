@@ -117,4 +117,19 @@ class LatencyHandlerTest {
 
         assertEquals(ServiceStatus.DEGRADED, result.getEvaluatedStatus());
     }
+
+    @Test
+    void serviceThresholdOverridesTheStrategyDefault() {
+        HealthCheckResult result = resultFor(
+                EvaluationPolicy.NORMAL,
+                true,
+                200,
+                750
+        );
+        result.getService().setLatencyThresholdMs(500L);
+
+        handler.handle(result);
+
+        assertEquals(ServiceStatus.DEGRADED, result.getEvaluatedStatus());
+    }
 }

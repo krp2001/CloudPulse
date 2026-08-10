@@ -7,5 +7,7 @@ public interface HealthEvaluationStrategy {
 
     EvaluationPolicy policy();
 
-    ServiceStatus evaluate(HealthCheckSnapshot snapshot);
+    long defaultLatencyThresholdMs();
+
+    ServiceStatus evaluate(HealthCheckSnapshot snapshot, long latencyThresholdMs);
 }

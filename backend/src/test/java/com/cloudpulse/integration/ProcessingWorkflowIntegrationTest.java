@@ -118,6 +118,17 @@ class ProcessingWorkflowIntegrationTest {
         assertEquals(AlertStatus.RESOLVED,
                 alertRepository.findById(open.getId()).orElseThrow().getStatus());
 
-        System.out.println(">> command flow OK: alert acknowledged by 'meet', then resolved");
+        int incidentCountBeforeReopen =
+                alertRepository.findByService_IdOrderByCreatedAtDesc(payment.getId()).size();
+        monitor.enqueue(false, 0, 5000);
+        new RunHealthCheckCommand(payment, monitor, processor, resultRepository, serviceRepository)
+                .execute();
+
+        assertEquals(AlertStatus.OPEN,
+                alertRepository.findById(open.getId()).orElseThrow().getStatus());
+        assertEquals(incidentCountBeforeReopen,
+                alertRepository.findByService_IdOrderByCreatedAtDesc(payment.getId()).size());
+
+        System.out.println(">> command flow OK: resolved alert reopened without creating a duplicate");
     }
 }
