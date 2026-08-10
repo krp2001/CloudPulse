@@ -45,6 +45,10 @@ public class MonitoredService {
     @Column(name = "check_interval_seconds", nullable = false)
     private long checkIntervalSeconds = 15;
 
+    /** Required when monitorType is KEYWORD: text that must appear in the response body. */
+    @Column(name = "expected_keyword")
+    private String expectedKeyword;
+
     @Enumerated(EnumType.STRING)
     @Column(name = "active_evaluation_strategy", nullable = false)
     private EvaluationPolicy activeEvaluationStrategy = EvaluationPolicy.NORMAL;
@@ -100,6 +104,8 @@ public class MonitoredService {
     public void setEnabled(boolean enabled) { this.enabled = enabled; }
     public long getCheckIntervalSeconds() { return checkIntervalSeconds; }
     public void setCheckIntervalSeconds(long checkIntervalSeconds) { this.checkIntervalSeconds = checkIntervalSeconds; }
+    public String getExpectedKeyword() { return expectedKeyword; }
+    public void setExpectedKeyword(String expectedKeyword) { this.expectedKeyword = expectedKeyword; }
     public EvaluationPolicy getActiveEvaluationStrategy() { return activeEvaluationStrategy; }
     public void setActiveEvaluationStrategy(EvaluationPolicy activeEvaluationStrategy) { this.activeEvaluationStrategy = activeEvaluationStrategy; }
     public Long getLatencyThresholdMs() { return latencyThresholdMs; }

@@ -25,6 +25,7 @@ const service: MonitoredService = {
   consecutiveFailureCount: 0,
   createdAt: '2026-08-01T12:00:00Z',
   lastCheckedAt: '2026-08-10T12:00:00Z',
+  expectedKeyword: null,
 }
 
 describe('SloTargetControl', () => {

@@ -17,6 +17,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import java.util.UUID;
 import java.util.List;
 
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -31,7 +32,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
-@TestPropertySource(properties = "cloudpulse.scheduler.enabled=false")
+@TestPropertySource(properties = {
+        "cloudpulse.scheduler.enabled=false",
+        "cloudpulse.http.allowed-hosts=localhost,keyword.example"
+})
 class ServiceControllerTest {
 
     @Autowired
@@ -67,6 +71,101 @@ class ServiceControllerTest {
         mockMvc.perform(get("/api/services"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[?(@.name == 'Notification')]").exists());
+    }
+
+    @Test
+    void register_withCheckInterval_appliesIt() throws Exception {
+        String body = objectMapper.writeValueAsString(
+                new RegisterServiceRequest("Batch Job", "http://localhost:8085/health", MonitorType.MOCK, 60L));
+
+        mockMvc.perform(post("/api/services").contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.checkIntervalSeconds").value(60));
+    }
+
+    @Test
+    void register_withUnsupportedCheckInterval_returns400() throws Exception {
+        String body = objectMapper.writeValueAsString(
+                new RegisterServiceRequest("Batch Job", "http://localhost:8085/health", MonitorType.MOCK, 45L));
+
+        mockMvc.perform(post("/api/services").contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400));
+    }
+
+    @Test
+    void update_withCheckInterval_appliesIt() throws Exception {
+        MonitoredService service = serviceRepository.save(
+                new MonitoredService("Reports", "http://localhost:8081/health", MonitorType.MOCK));
+
+        String body = objectMapper.writeValueAsString(
+                new RegisterServiceRequest("Reports", "http://localhost:8081/health", MonitorType.MOCK, 300L));
+
+        mockMvc.perform(put("/api/services/{id}", service.getId())
+                        .contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.checkIntervalSeconds").value(300));
+    }
+
+    @Test
+    void update_omittingCheckInterval_leavesItUnchanged() throws Exception {
+        MonitoredService service = serviceRepository.save(
+                new MonitoredService("Reports", "http://localhost:8081/health", MonitorType.MOCK));
+        service.setCheckIntervalSeconds(60);
+        serviceRepository.save(service);
+
+        String body = objectMapper.writeValueAsString(
+                new RegisterServiceRequest("Reports v2", "http://localhost:8081/health", MonitorType.MOCK));
+
+        mockMvc.perform(put("/api/services/{id}", service.getId())
+                        .contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.checkIntervalSeconds").value(60));
+    }
+
+    @Test
+    void register_keywordService_withExpectedKeyword_succeeds() throws Exception {
+        String body = objectMapper.writeValueAsString(new RegisterServiceRequest(
+                "Status Page", "https://keyword.example/status", MonitorType.KEYWORD, null, "All Systems Operational"));
+
+        mockMvc.perform(post("/api/services").contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.monitorType").value("KEYWORD"))
+                .andExpect(jsonPath("$.expectedKeyword").value("All Systems Operational"));
+    }
+
+    @Test
+    void register_keywordService_missingKeyword_returns400() throws Exception {
+        String body = objectMapper.writeValueAsString(new RegisterServiceRequest(
+                "Status Page", "https://keyword.example/status", MonitorType.KEYWORD,
+                null, null, null, List.of()));
+
+        mockMvc.perform(post("/api/services").contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("expectedKeyword is required for the KEYWORD monitor type"));
+    }
+
+    @Test
+    void register_keywordService_blankKeyword_returns400() throws Exception {
+        String body = objectMapper.writeValueAsString(new RegisterServiceRequest(
+                "Status Page", "https://keyword.example/status", MonitorType.KEYWORD, null, "   "));
+
+        mockMvc.perform(post("/api/services").contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void register_nonKeywordService_ignoresExpectedKeyword() throws Exception {
+        String body = objectMapper.writeValueAsString(new RegisterServiceRequest(
+                "Notification", "http://localhost:8083/health", MonitorType.MOCK, null, "irrelevant"));
+
+        String response = mockMvc.perform(
+                        post("/api/services").contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+
+        UUID id = UUID.fromString(objectMapper.readTree(response).get("id").asText());
+        assertNull(serviceRepository.findById(id).orElseThrow().getExpectedKeyword());
     }
 
     @Test

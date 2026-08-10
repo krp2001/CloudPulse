@@ -106,6 +106,8 @@ export function ServiceDirectory({
             name: editing.name,
             healthUrl: editing.healthUrl,
             monitorType: editing.monitorType,
+            checkIntervalSeconds: editing.checkIntervalSeconds as RegisterServiceRequest['checkIntervalSeconds'],
+            expectedKeyword: editing.expectedKeyword ?? undefined,
             serviceGroup: editing.serviceGroup,
             tags: editing.tags,
           }}
