@@ -21,6 +21,8 @@ describe('ServiceForm', () => {
       healthUrl: 'http://localhost:8081/health',
       monitorType: 'HTTP',
       checkIntervalSeconds: 15,
+      serviceGroup: null,
+      tags: [],
     }))
   })
 
@@ -48,6 +50,8 @@ describe('ServiceForm', () => {
       monitorType: 'KEYWORD',
       checkIntervalSeconds: 15,
       expectedKeyword: 'All Systems Operational',
+      serviceGroup: null,
+      tags: [],
     }))
   })
 })

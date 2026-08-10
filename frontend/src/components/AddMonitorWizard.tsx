@@ -3,6 +3,7 @@ import { probeService, registerService } from '../api/services'
 import { useDialogFocus } from '../hooks/useDialogFocus'
 import type { CheckIntervalSeconds, MonitoredService, ProbeServiceResponse } from '../types'
 import { formatLatency } from '../lib/format'
+import { parseTags } from '../lib/serviceMetadata'
 import { Icon } from './Icon'
 
 const CHECK_INTERVALS: { value: CheckIntervalSeconds; label: string }[] = [
@@ -37,6 +38,8 @@ export function AddMonitorWizard({
   const dialogRef = useDialogFocus(onClose)
   const [name, setName] = useState('')
   const [healthUrl, setHealthUrl] = useState('')
+  const [serviceGroup, setServiceGroup] = useState('')
+  const [tags, setTags] = useState('')
   const [probedUrl, setProbedUrl] = useState<string | null>(null)
   const [probe, setProbe] = useState<ProbeServiceResponse | null>(null)
   const [probing, setProbing] = useState(false)
@@ -93,6 +96,8 @@ export function AddMonitorWizard({
         healthUrl: normalizedUrl,
         monitorType: 'HTTP',
         checkIntervalSeconds,
+        serviceGroup: serviceGroup.trim() || null,
+        tags: parseTags(tags),
       })
       await onCreated(service)
       onClose()
@@ -198,6 +203,34 @@ export function AddMonitorWizard({
               ))}
             </select>
             <p>How often CloudPulse checks this endpoint. Change it later from the monitor's edit dialog.</p>
+          </div>
+
+          <div className="monitor-metadata-grid">
+            <div className="form-field">
+              <label htmlFor="monitor-group">Service group <span>(optional)</span></label>
+              <input
+                id="monitor-group"
+                type="text"
+                autoComplete="off"
+                maxLength={80}
+                value={serviceGroup}
+                onChange={(event) => setServiceGroup(event.target.value)}
+                placeholder="Platform"
+              />
+              <p>Group related services for faster reporting.</p>
+            </div>
+            <div className="form-field">
+              <label htmlFor="monitor-tags">Tags <span>(optional)</span></label>
+              <input
+                id="monitor-tags"
+                type="text"
+                autoComplete="off"
+                value={tags}
+                onChange={(event) => setTags(event.target.value)}
+                placeholder="api, critical"
+              />
+              <p>Comma-separated, up to 10 tags.</p>
+            </div>
           </div>
 
           <div className="monitor-summary">

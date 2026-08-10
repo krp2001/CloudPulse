@@ -7,6 +7,8 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.stereotype.Component;
 
+import java.util.List;
+
 /**
  * Registers the three demo services on first startup so the dashboard isn't empty.
  * Skipped once any service exists, so it never overwrites data an operator has edited.
@@ -35,8 +37,18 @@ public class DemoDataSeeder implements CommandLineRunner {
             return;
         }
 
-        serviceRepository.save(new MonitoredService("Demo Standard", standardUrl, MonitorType.HTTP));
-        serviceRepository.save(new MonitoredService("Demo Legacy", legacyUrl, MonitorType.HTTP));
-        serviceRepository.save(new MonitoredService("Demo Flaky", flakyUrl, MonitorType.HTTP));
+        serviceRepository.save(demoService(
+                "Demo Standard", standardUrl, "Core Services", List.of("api", "standard")));
+        serviceRepository.save(demoService(
+                "Demo Legacy", legacyUrl, "Legacy Systems", List.of("api", "legacy")));
+        serviceRepository.save(demoService(
+                "Demo Flaky", flakyUrl, "Experimental", List.of("demo", "flaky")));
+    }
+
+    private MonitoredService demoService(String name, String url, String group, List<String> tags) {
+        MonitoredService service = new MonitoredService(name, url, MonitorType.HTTP);
+        service.setServiceGroup(group);
+        service.setTags(tags);
+        return service;
     }
 }

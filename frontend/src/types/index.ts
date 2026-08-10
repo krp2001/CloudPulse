@@ -15,12 +15,15 @@ export interface MonitoredService {
   id: string
   name: string
   healthUrl: string
+  serviceGroup: string | null
+  tags: string[]
   monitorType: MonitorType
   currentStatus: ServiceStatus
   enabled: boolean
   checkIntervalSeconds: number
   activeEvaluationStrategy: EvaluationPolicy
   latencyThresholdMs: number | null
+  availabilitySloPercent: number
   alertFailureThreshold: number
   consecutiveFailureCount: number
   createdAt: string
@@ -37,6 +40,8 @@ export interface RegisterServiceRequest {
   monitorType: MonitorType
   checkIntervalSeconds?: CheckIntervalSeconds
   expectedKeyword?: string
+  serviceGroup: string | null
+  tags: string[]
 }
 
 // Mirrors backend/src/main/java/com/cloudpulse/controller/AlertResponse.java
@@ -139,6 +144,9 @@ export interface ServiceMetricsResponse {
   successfulChecks: number
   failedChecks: number
   availabilityPercent: number
+  availabilitySloPercent: number
+  errorBudgetRemainingPercent: number
+  sloMet: boolean
   averageResponseTimeMs: number | null
   p95ResponseTimeMs: number | null
   p95SampleSize: number
@@ -157,4 +165,19 @@ export interface ProbeServiceResponse {
   redirectCount: number
   responseBodyTruncated: boolean
   message: string
+}
+
+export type PublicOverallStatus = 'OPERATIONAL' | 'DEGRADED_PERFORMANCE' | 'MAJOR_OUTAGE' | 'CHECKING' | 'NO_SERVICES'
+
+export interface PublicServiceStatusResponse {
+  name: string
+  serviceGroup: string | null
+  status: ServiceStatus
+  lastCheckedAt: string | null
+}
+
+export interface PublicStatusResponse {
+  generatedAt: string
+  overallStatus: PublicOverallStatus
+  services: PublicServiceStatusResponse[]
 }

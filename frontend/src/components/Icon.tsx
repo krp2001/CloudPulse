@@ -17,6 +17,8 @@ export type IconName =
   | 'close'
   | 'shield'
   | 'menu'
+  | 'reports'
+  | 'download'
 
 const paths: Record<IconName, React.ReactNode> = {
   overview: <><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></>,
@@ -35,6 +37,8 @@ const paths: Record<IconName, React.ReactNode> = {
   close: <path d="m6 6 12 12M18 6 6 18"/>,
   shield: <><path d="M12 3 5 6v5c0 4.6 2.8 8.1 7 10 4.2-1.9 7-5.4 7-10V6l-7-3Z"/><path d="m9 12 2 2 4-5"/></>,
   menu: <path d="M4 7h16M4 12h16M4 17h16"/>,
+  reports: <><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/><path d="m4 8 6-5 6 8 5-5"/></>,
+  download: <><path d="M12 3v12m0 0 5-5m-5 5-5"/><path d="M5 21h14"/></>,
 }
 
 export function Icon({ name, ...props }: { name: IconName } & SVGProps<SVGSVGElement>) {

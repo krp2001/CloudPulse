@@ -17,12 +17,15 @@ const createdService: MonitoredService = {
   id: 'notion-monitor',
   name: 'Notion',
   healthUrl: 'https://notion.com',
+  serviceGroup: 'Productivity',
+  tags: ['saas', 'external'],
   monitorType: 'HTTP',
   currentStatus: 'UNKNOWN',
   enabled: true,
   checkIntervalSeconds: 15,
   activeEvaluationStrategy: 'NORMAL',
   latencyThresholdMs: null,
+  availabilitySloPercent: 99,
   alertFailureThreshold: 1,
   consecutiveFailureCount: 0,
   createdAt: '2026-08-09T12:00:00Z',
@@ -64,6 +67,9 @@ describe('AddMonitorWizard', () => {
     expect(screen.getByLabelText('Monitor name')).toHaveValue('Notion')
     expect(addButton).toBeEnabled()
 
+    await user.type(screen.getByLabelText(/Service group/), ' Productivity ')
+    await user.type(screen.getByLabelText(/Tags/), 'SaaS, external, saas')
+
     await user.click(addButton)
 
     await waitFor(() => {
@@ -72,6 +78,8 @@ describe('AddMonitorWizard', () => {
         healthUrl: 'https://notion.com',
         monitorType: 'HTTP',
         checkIntervalSeconds: 15,
+        serviceGroup: 'Productivity',
+        tags: ['saas', 'external'],
       })
     })
     expect(onCreated).toHaveBeenCalledWith(createdService)

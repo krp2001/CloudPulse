@@ -55,6 +55,9 @@ public class ServiceMetricsService {
                 .map(HealthCheckResult::getResponseTimeMs)
                 .toList();
 
+        double availabilityPercent = percentage(successfulChecks, totalChecks);
+        double sloTarget = service.getAvailabilitySloPercent();
+
         return new ServiceMetricsResponse(
                 service.getId(),
                 service.getName(),
@@ -67,7 +70,10 @@ public class ServiceMetricsService {
                 totalChecks,
                 successfulChecks,
                 totalChecks - successfulChecks,
-                percentage(successfulChecks, totalChecks),
+                availabilityPercent,
+                sloTarget,
+                errorBudgetRemaining(totalChecks - successfulChecks, totalChecks, sloTarget),
+                totalChecks == 0 || availabilityPercent >= sloTarget,
                 roundToOneDecimal(averageResponseTimeMs),
                 percentile95(responseTimes),
                 responseTimes.size(),
@@ -90,6 +96,16 @@ public class ServiceMetricsService {
             return 0.0;
         }
         return Math.round((successfulChecks * 10000.0) / totalChecks) / 100.0;
+    }
+
+    private double errorBudgetRemaining(long failedChecks, long totalChecks, double sloTarget) {
+        if (totalChecks == 0) {
+            return 100.0;
+        }
+        double allowedErrorPercent = 100.0 - sloTarget;
+        double observedErrorPercent = failedChecks * 100.0 / totalChecks;
+        double consumedPercent = observedErrorPercent / allowedErrorPercent * 100.0;
+        return Math.round(Math.max(0.0, 100.0 - consumedPercent) * 100.0) / 100.0;
     }
 
     private Double roundToOneDecimal(Double value) {

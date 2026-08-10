@@ -15,6 +15,7 @@ import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.util.UUID;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
@@ -49,13 +50,23 @@ class ServiceControllerTest {
     @Test
     void register_thenListIncludesIt() throws Exception {
         String body = objectMapper.writeValueAsString(
-                new RegisterServiceRequest("Notification", "http://localhost:8083/health", MonitorType.MOCK));
+                new RegisterServiceRequest(
+                        "Notification",
+                        "http://localhost:8083/health",
+                        MonitorType.MOCK,
+                        " Platform ",
+                        List.of(" API ", "critical", "api")));
 
         mockMvc.perform(post("/api/services").contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.name").value("Notification"))
                 .andExpect(jsonPath("$.currentStatus").value("UNKNOWN"))
-                .andExpect(jsonPath("$.enabled").value(true));
+                .andExpect(jsonPath("$.enabled").value(true))
+                .andExpect(jsonPath("$.serviceGroup").value("Platform"))
+                .andExpect(jsonPath("$.tags.length()").value(2))
+                .andExpect(jsonPath("$.tags").isArray())
+                .andExpect(jsonPath("$.tags[0]").value("api"))
+                .andExpect(jsonPath("$.tags[1]").value("critical"));
 
         mockMvc.perform(get("/api/services"))
                 .andExpect(status().isOk())
@@ -126,7 +137,8 @@ class ServiceControllerTest {
     @Test
     void register_keywordService_missingKeyword_returns400() throws Exception {
         String body = objectMapper.writeValueAsString(new RegisterServiceRequest(
-                "Status Page", "https://keyword.example/status", MonitorType.KEYWORD, null, null));
+                "Status Page", "https://keyword.example/status", MonitorType.KEYWORD,
+                null, null, null, List.of()));
 
         mockMvc.perform(post("/api/services").contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isBadRequest())
@@ -190,14 +202,35 @@ class ServiceControllerTest {
                 new MonitoredService("Billing", "http://localhost:8081/health", MonitorType.MOCK));
 
         String body = objectMapper.writeValueAsString(
-                new RegisterServiceRequest("Billing v2", "http://localhost:8090/health", MonitorType.HTTP));
+                new RegisterServiceRequest(
+                        "Billing v2",
+                        "http://localhost:8090/health",
+                        MonitorType.HTTP,
+                        "Revenue",
+                        List.of("payments", "tier-1")));
 
         mockMvc.perform(put("/api/services/{id}", service.getId())
                         .contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.name").value("Billing v2"))
                 .andExpect(jsonPath("$.healthUrl").value("http://localhost:8090/health"))
-                .andExpect(jsonPath("$.monitorType").value("HTTP"));
+                .andExpect(jsonPath("$.monitorType").value("HTTP"))
+                .andExpect(jsonPath("$.serviceGroup").value("Revenue"))
+                .andExpect(jsonPath("$.tags[0]").value("payments"))
+                .andExpect(jsonPath("$.tags[1]").value("tier-1"));
+    }
+
+    @Test
+    void register_rejectsMoreThanTenTags() throws Exception {
+        String body = objectMapper.writeValueAsString(new RegisterServiceRequest(
+                "Too many tags",
+                "http://localhost:8083/health",
+                MonitorType.MOCK,
+                "Platform",
+                List.of("1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11")));
+
+        mockMvc.perform(post("/api/services").contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isBadRequest());
     }
 
     @Test
