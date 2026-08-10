@@ -13,6 +13,7 @@ import { EvaluationPolicyControl } from './EvaluationPolicyControl'
 import { HealthCheckTimeline } from './HealthCheckTimeline'
 import { Icon } from './Icon'
 import { PulseRail } from './PulseRail'
+import { ReliabilityPolicyControl } from './ReliabilityPolicyControl'
 import { ServiceControls } from './ServiceControls'
 import { StatusBadge } from './StatusBadge'
 import { StatusTimeline } from './StatusTimeline'
@@ -165,6 +166,7 @@ export function ServiceDetailView({
             <div><dt>Monitor type</dt><dd>{service.monitorType}</dd></div>
           </dl>
           <EvaluationPolicyControl service={service} onChanged={handleChanged} />
+          <ReliabilityPolicyControl service={service} onChanged={handleChanged} />
           <ServiceControls service={service} onChanged={handleChanged} />
         </aside>
       </div>

@@ -41,6 +41,26 @@ class HealthEvaluationServiceTest {
     }
 
     @Test
+    void customThresholdOverridesTheSelectedStrategyDefault() {
+        HealthCheckSnapshot snapshot = new HealthCheckSnapshot(true, 200, 750);
+
+        assertThat(service.evaluate(EvaluationPolicy.NORMAL, snapshot, 500L))
+                .isEqualTo(ServiceStatus.DEGRADED);
+        assertThat(service.evaluate(EvaluationPolicy.STRICT, snapshot, 1_000L))
+                .isEqualTo(ServiceStatus.HEALTHY);
+    }
+
+    @Test
+    void reportsTheEffectiveDefaultOrCustomThreshold() {
+        assertThat(service.effectiveLatencyThresholdMs(EvaluationPolicy.NORMAL, null))
+                .isEqualTo(1_000L);
+        assertThat(service.effectiveLatencyThresholdMs(EvaluationPolicy.STRICT, null))
+                .isEqualTo(500L);
+        assertThat(service.effectiveLatencyThresholdMs(EvaluationPolicy.STRICT, 900L))
+                .isEqualTo(900L);
+    }
+
+    @Test
     void unreachableServiceIsDownForEveryPolicy() {
         HealthCheckSnapshot snapshot = new HealthCheckSnapshot(false, 0, 2_000);
 

@@ -20,6 +20,7 @@ export interface MonitoredService {
   enabled: boolean
   checkIntervalSeconds: number
   activeEvaluationStrategy: EvaluationPolicy
+  latencyThresholdMs: number | null
   createdAt: string
   lastCheckedAt: string | null
 }
@@ -75,6 +76,15 @@ export interface EvaluationPolicyResponse {
   serviceName: string
   evaluationPolicy: EvaluationPolicy
   currentStatus: ServiceStatus
+}
+
+// Mirrors backend/src/main/java/com/cloudpulse/controller/ReliabilityPolicyResponse.java
+export interface ReliabilityPolicyResponse {
+  serviceId: string
+  serviceName: string
+  evaluationPolicy: EvaluationPolicy
+  latencyThresholdMs: number | null
+  effectiveLatencyThresholdMs: number
 }
 
 export type MetricsWindow = '1h' | '6h' | '24h' | '7d'

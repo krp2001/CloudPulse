@@ -15,11 +15,16 @@ public class NormalHealthStrategy implements HealthEvaluationStrategy {
     }
 
     @Override
-    public ServiceStatus evaluate(HealthCheckSnapshot snapshot) {
+    public long defaultLatencyThresholdMs() {
+        return DEGRADED_AFTER_MS;
+    }
+
+    @Override
+    public ServiceStatus evaluate(HealthCheckSnapshot snapshot, long latencyThresholdMs) {
         if (!snapshot.reachable() || snapshot.httpStatus() >= 400) {
             return ServiceStatus.DOWN;
         }
-        if (snapshot.responseTimeMs() > DEGRADED_AFTER_MS) {
+        if (snapshot.responseTimeMs() > latencyThresholdMs) {
             return ServiceStatus.DEGRADED;
         }
         return ServiceStatus.HEALTHY;

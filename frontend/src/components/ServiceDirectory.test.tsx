@@ -24,6 +24,7 @@ function service(overrides: Partial<MonitoredService> = {}): MonitoredService {
     enabled: true,
     checkIntervalSeconds: 15,
     activeEvaluationStrategy: 'NORMAL',
+    latencyThresholdMs: null,
     createdAt: '2026-08-01T12:00:00Z',
     lastCheckedAt: '2026-08-08T12:00:00Z',
     ...overrides,
