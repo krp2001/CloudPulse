@@ -27,7 +27,10 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.http.HttpStatus;
 
 import java.util.List;
+import java.util.LinkedHashSet;
+import java.util.Locale;
 import java.util.NoSuchElementException;
+import java.util.Set;
 import java.util.UUID;
 
 @RestController
@@ -76,6 +79,7 @@ public class ServiceController {
         validateHttpTarget(request);
         MonitoredService service =
                 new MonitoredService(request.name(), request.healthUrl(), request.monitorType());
+        applyMetadata(service, request);
         return serviceRepository.save(service);
     }
 
@@ -88,6 +92,7 @@ public class ServiceController {
         service.setName(request.name());
         service.setHealthUrl(request.healthUrl());
         service.setMonitorType(request.monitorType());
+        applyMetadata(service, request);
         return serviceRepository.save(service);
     }
 
@@ -113,6 +118,20 @@ public class ServiceController {
         if (request.monitorType() == MonitorType.HTTP) {
             safeUrlValidator.validate(request.healthUrl());
         }
+    }
+
+    private void applyMetadata(MonitoredService service, RegisterServiceRequest request) {
+        String group = request.serviceGroup();
+        service.setServiceGroup(group == null || group.isBlank() ? null : group.trim());
+
+        Set<String> normalizedTags = new LinkedHashSet<>();
+        if (request.tags() != null) {
+            request.tags().stream()
+                    .map(String::trim)
+                    .map(tag -> tag.toLowerCase(Locale.ROOT))
+                    .forEach(normalizedTags::add);
+        }
+        service.setTags(normalizedTags);
     }
 
     /** Runs an immediate manual health check via {@link RunHealthCheckCommand} and returns the updated service. */

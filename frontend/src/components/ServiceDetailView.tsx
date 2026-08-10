@@ -15,6 +15,7 @@ import { Icon } from './Icon'
 import { PulseRail } from './PulseRail'
 import { ReliabilityPolicyControl } from './ReliabilityPolicyControl'
 import { ServiceControls } from './ServiceControls'
+import { SloTargetControl } from './SloTargetControl'
 import { StatusBadge } from './StatusBadge'
 import { StatusTimeline } from './StatusTimeline'
 
@@ -167,6 +168,7 @@ export function ServiceDetailView({
           </dl>
           <EvaluationPolicyControl service={service} onChanged={handleChanged} />
           <ReliabilityPolicyControl service={service} onChanged={handleChanged} />
+          <SloTargetControl service={service} onChanged={handleChanged} />
           <ServiceControls service={service} onChanged={handleChanged} />
         </aside>
       </div>

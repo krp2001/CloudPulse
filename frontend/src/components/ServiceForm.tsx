@@ -1,5 +1,6 @@
 import { useId, useState } from 'react'
 import { useDialogFocus } from '../hooks/useDialogFocus'
+import { parseTags } from '../lib/serviceMetadata'
 import type { MonitorType, RegisterServiceRequest } from '../types'
 
 interface ServiceFormProps {
@@ -23,6 +24,8 @@ export function ServiceForm({ title, submitLabel, initial, onSubmit, onClose }: 
   const [name, setName] = useState(initial?.name ?? '')
   const [healthUrl, setHealthUrl] = useState(initial?.healthUrl ?? '')
   const [monitorType, setMonitorType] = useState<MonitorType>(initial?.monitorType ?? 'HTTP')
+  const [serviceGroup, setServiceGroup] = useState(initial?.serviceGroup ?? '')
+  const [tags, setTags] = useState(initial?.tags.join(', ') ?? '')
   const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
 
@@ -31,7 +34,13 @@ export function ServiceForm({ title, submitLabel, initial, onSubmit, onClose }: 
     setError(null)
     setSubmitting(true)
     try {
-      await onSubmit({ name, healthUrl, monitorType })
+      await onSubmit({
+        name: name.trim(),
+        healthUrl: healthUrl.trim(),
+        monitorType,
+        serviceGroup: serviceGroup.trim() || null,
+        tags: parseTags(tags),
+      })
       // On success the parent closes this form; nothing more to do here.
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Something went wrong')
@@ -93,6 +102,35 @@ export function ServiceForm({ title, submitLabel, initial, onSubmit, onClose }: 
                 <option key={type} value={type}>{type}</option>
               ))}
             </select>
+          </div>
+
+          <div>
+            <label htmlFor="service-group" className={labelClassName}>Service group <span className="font-normal text-gray-500">(optional)</span></label>
+            <input
+              id="service-group"
+              type="text"
+              autoComplete="off"
+              maxLength={80}
+              value={serviceGroup}
+              onChange={(event) => setServiceGroup(event.target.value)}
+              placeholder="Platform"
+              className={inputClassName}
+            />
+          </div>
+
+          <div>
+            <label htmlFor="service-tags" className={labelClassName}>Tags <span className="font-normal text-gray-500">(optional)</span></label>
+            <input
+              id="service-tags"
+              type="text"
+              autoComplete="off"
+              value={tags}
+              onChange={(event) => setTags(event.target.value)}
+              placeholder="api, critical, customer-facing"
+              aria-describedby="service-tags-help"
+              className={inputClassName}
+            />
+            <p id="service-tags-help" className="mt-1 text-xs text-gray-500">Separate up to 10 tags with commas.</p>
           </div>
 
           {error && <p id={errorId} role="alert" className="text-sm text-red-700">{error}</p>}
