@@ -62,6 +62,9 @@ test('operator can register a monitor, run a check, see its alert, and resolve i
         enabled: true,
         checkIntervalSeconds: 15,
         activeEvaluationStrategy: 'NORMAL',
+        latencyThresholdMs: null,
+        alertFailureThreshold: 1,
+        consecutiveFailureCount: 0,
         createdAt: now,
         lastCheckedAt: null,
       }
@@ -73,6 +76,7 @@ test('operator can register a monitor, run a check, see its alert, and resolve i
       const updated = {
         ...services[0],
         currentStatus: 'DOWN',
+        consecutiveFailureCount: 1,
         lastCheckedAt: now,
       }
       services = [updated]
@@ -142,6 +146,18 @@ test('operator can register a monitor, run a check, see its alert, and resolve i
         p95ResponseTimeMs: successfulChecks === 0 ? null : 42,
         p95SampleSize: successfulChecks,
         p95Sampled: false,
+      })
+    }
+    if (method === 'GET' && path === `/api/services/${serviceId}/reliability-policy`) {
+      const service = services[0]
+      return json(route, {
+        serviceId,
+        serviceName,
+        evaluationPolicy: service?.activeEvaluationStrategy ?? 'NORMAL',
+        latencyThresholdMs: service?.latencyThresholdMs ?? null,
+        effectiveLatencyThresholdMs: service?.latencyThresholdMs ?? 1000,
+        alertFailureThreshold: service?.alertFailureThreshold ?? 1,
+        consecutiveFailureCount: service?.consecutiveFailureCount ?? 0,
       })
     }
 
