@@ -39,6 +39,14 @@ public class MonitoredService {
     @Column(name = "latency_threshold_ms")
     private Long latencyThresholdMs;
 
+    // Nullable at the database level so Hibernate can add these columns safely to
+    // existing H2/Postgres installations; the domain getters always expose defaults.
+    @Column(name = "alert_failure_threshold")
+    private Integer alertFailureThreshold = 1;
+
+    @Column(name = "consecutive_failure_count")
+    private Integer consecutiveFailureCount = 0;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt = Instant.now();
 
@@ -71,6 +79,14 @@ public class MonitoredService {
     public void setActiveEvaluationStrategy(EvaluationPolicy activeEvaluationStrategy) { this.activeEvaluationStrategy = activeEvaluationStrategy; }
     public Long getLatencyThresholdMs() { return latencyThresholdMs; }
     public void setLatencyThresholdMs(Long latencyThresholdMs) { this.latencyThresholdMs = latencyThresholdMs; }
+    public int getAlertFailureThreshold() { return alertFailureThreshold == null ? 1 : alertFailureThreshold; }
+    public void setAlertFailureThreshold(int alertFailureThreshold) { this.alertFailureThreshold = alertFailureThreshold; }
+    public int getConsecutiveFailureCount() { return consecutiveFailureCount == null ? 0 : consecutiveFailureCount; }
+    public int recordUnhealthyCheck() {
+        consecutiveFailureCount = getConsecutiveFailureCount() + 1;
+        return consecutiveFailureCount;
+    }
+    public void resetConsecutiveFailureCount() { consecutiveFailureCount = 0; }
     public Instant getCreatedAt() { return createdAt; }
     public Instant getLastCheckedAt() { return lastCheckedAt; }
     public void setLastCheckedAt(Instant lastCheckedAt) { this.lastCheckedAt = lastCheckedAt; }

@@ -14,8 +14,8 @@ import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 // Step 4: check if the status actually changed since the last check.
-// If it did not change, stop here (this stops the same alert being raised on
-// every check). If it changed, save a StatusEvent and update the service.
+// A change creates an event and updates the service. An unchanged result still
+// continues to the alert-policy handler so failure streaks and reopening work.
 public class StatusChangeHandler extends ResultHandler {
 
     private static final Logger log = LoggerFactory.getLogger(StatusChangeHandler.class);
@@ -50,6 +50,9 @@ public class StatusChangeHandler extends ResultHandler {
 
         // No lifecycle change means no event or duplicate alert.
         if (current == previous) {
+            // Alert policy still needs every result so it can advance a pending
+            // failure streak or reopen an incident that was resolved too early.
+            passToNext(result);
             return;
         }
 

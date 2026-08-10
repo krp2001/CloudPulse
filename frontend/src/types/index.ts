@@ -21,6 +21,8 @@ export interface MonitoredService {
   checkIntervalSeconds: number
   activeEvaluationStrategy: EvaluationPolicy
   latencyThresholdMs: number | null
+  alertFailureThreshold: number
+  consecutiveFailureCount: number
   createdAt: string
   lastCheckedAt: string | null
 }
@@ -85,6 +87,8 @@ export interface ReliabilityPolicyResponse {
   evaluationPolicy: EvaluationPolicy
   latencyThresholdMs: number | null
   effectiveLatencyThresholdMs: number
+  alertFailureThreshold: number
+  consecutiveFailureCount: number
 }
 
 export type MetricsWindow = '1h' | '6h' | '24h' | '7d'

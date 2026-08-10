@@ -12,7 +12,9 @@ public record ReliabilityPolicyResponse(
         String serviceName,
         EvaluationPolicy evaluationPolicy,
         Long latencyThresholdMs,
-        long effectiveLatencyThresholdMs) {
+        long effectiveLatencyThresholdMs,
+        int alertFailureThreshold,
+        int consecutiveFailureCount) {
 
     public static ReliabilityPolicyResponse from(
             MonitoredService service,
@@ -24,6 +26,8 @@ public record ReliabilityPolicyResponse(
                 service.getLatencyThresholdMs(),
                 evaluationService.effectiveLatencyThresholdMs(
                         service.getActiveEvaluationStrategy(),
-                        service.getLatencyThresholdMs()));
+                        service.getLatencyThresholdMs()),
+                service.getAlertFailureThreshold(),
+                service.getConsecutiveFailureCount());
     }
 }

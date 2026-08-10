@@ -32,7 +32,7 @@ public class HealthCheckProcessor {
                           stateMachine,
                           statusEventPublisher
                   ))
-                  .setNext(new AlertCreationHandler(alertRepository));
+                  .setNext(new AlertCreationHandler(alertRepository, monitoredServiceRepository));
         this.chainHead = validation;
     }
 

@@ -10,8 +10,10 @@ export function getReliabilityPolicy(serviceId: string): Promise<ReliabilityPoli
 export function updateReliabilityPolicy(
   serviceId: string,
   latencyThresholdMs: number | null,
+  alertFailureThreshold?: number,
 ): Promise<ReliabilityPolicyResponse> {
   return patch<ReliabilityPolicyResponse>(`/services/${serviceId}/reliability-policy`, {
     latencyThresholdMs,
+    ...(alertFailureThreshold === undefined ? {} : { alertFailureThreshold }),
   })
 }

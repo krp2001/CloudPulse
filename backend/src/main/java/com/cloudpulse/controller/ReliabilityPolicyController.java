@@ -43,6 +43,13 @@ public class ReliabilityPolicyController {
             @Valid @RequestBody UpdateReliabilityPolicyRequest request) {
         MonitoredService service = findService(serviceId);
         service.setLatencyThresholdMs(request.latencyThresholdMs());
+        if (request.alertFailureThreshold() != null
+                && request.alertFailureThreshold() != service.getAlertFailureThreshold()) {
+            service.setAlertFailureThreshold(request.alertFailureThreshold());
+            // A changed rule begins a fresh sequence; carrying progress from the
+            // previous threshold would make the new policy alert unpredictably.
+            service.resetConsecutiveFailureCount();
+        }
         return ReliabilityPolicyResponse.from(serviceRepository.save(service), evaluationService);
     }
 

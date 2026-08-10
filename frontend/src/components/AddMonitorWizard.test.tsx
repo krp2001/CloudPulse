@@ -23,6 +23,8 @@ const createdService: MonitoredService = {
   checkIntervalSeconds: 15,
   activeEvaluationStrategy: 'NORMAL',
   latencyThresholdMs: null,
+  alertFailureThreshold: 1,
+  consecutiveFailureCount: 0,
   createdAt: '2026-08-09T12:00:00Z',
   lastCheckedAt: null,
 }

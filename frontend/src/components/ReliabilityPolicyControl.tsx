@@ -15,6 +15,7 @@ export function ReliabilityPolicyControl({
   const [settings, setSettings] = useState<ReliabilityPolicyResponse | null>(null)
   const [useCustomThreshold, setUseCustomThreshold] = useState(false)
   const [thresholdInput, setThresholdInput] = useState('')
+  const [failureThresholdInput, setFailureThresholdInput] = useState(1)
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -31,10 +32,11 @@ export function ReliabilityPolicyControl({
         setSettings(nextSettings)
         setUseCustomThreshold(nextSettings.latencyThresholdMs !== null)
         setThresholdInput(String(nextSettings.latencyThresholdMs ?? nextSettings.effectiveLatencyThresholdMs))
+        setFailureThresholdInput(nextSettings.alertFailureThreshold)
       })
       .catch((caught: unknown) => {
         if (!cancelled) {
-          setError(caught instanceof Error ? caught.message : 'Could not load the latency threshold')
+          setError(caught instanceof Error ? caught.message : 'Could not load the reliability settings')
         }
       })
       .finally(() => {
@@ -44,9 +46,14 @@ export function ReliabilityPolicyControl({
     return () => {
       cancelled = true
     }
-  }, [service.id, service.activeEvaluationStrategy])
+  }, [
+    service.id,
+    service.activeEvaluationStrategy,
+    service.alertFailureThreshold,
+    service.consecutiveFailureCount,
+  ])
 
-  async function saveThreshold() {
+  async function saveSettings() {
     if (!settings) return
 
     let nextThreshold: number | null = null
@@ -64,24 +71,30 @@ export function ReliabilityPolicyControl({
     setError(null)
     setConfirmation(null)
     try {
-      const updated = await updateReliabilityPolicy(service.id, nextThreshold)
+      const updated = await updateReliabilityPolicy(
+        service.id,
+        nextThreshold,
+        failureThresholdInput,
+      )
       setSettings(updated)
       setUseCustomThreshold(updated.latencyThresholdMs !== null)
       setThresholdInput(String(updated.latencyThresholdMs ?? updated.effectiveLatencyThresholdMs))
+      setFailureThresholdInput(updated.alertFailureThreshold)
       setConfirmation(
-        updated.latencyThresholdMs === null
-          ? `${updated.evaluationPolicy} default restored.`
-          : `Custom latency threshold saved at ${updated.effectiveLatencyThresholdMs} ms.`,
+        `Reliability settings saved. Alerts open after ${updated.alertFailureThreshold} ${updated.alertFailureThreshold === 1 ? 'unhealthy check' : 'unhealthy checks'}.`,
       )
       await onChanged()
     } catch (caught: unknown) {
-      setError(caught instanceof Error ? caught.message : 'Could not save the latency threshold')
+      setError(caught instanceof Error ? caught.message : 'Could not save the reliability settings')
     } finally {
       setBusy(false)
     }
   }
 
   const effectiveThreshold = settings?.effectiveLatencyThresholdMs
+  const failureProgress = settings
+    ? Math.min(settings.consecutiveFailureCount, settings.alertFailureThreshold)
+    : 0
 
   return (
     <section
@@ -161,19 +174,64 @@ export function ReliabilityPolicyControl({
             </div>
           )}
 
-          <button
-            type="button"
-            disabled={busy}
-            onClick={saveThreshold}
-            className="mt-3 w-full rounded-md border border-blue-200 bg-white px-3 py-1.5 text-xs font-semibold text-blue-700 hover:bg-blue-50 disabled:opacity-50"
-          >
-            {busy ? 'Saving…' : 'Save latency threshold'}
-          </button>
           <p className="mt-2 text-[11px] leading-4 text-gray-500">
             {!useCustomThreshold
               ? `${settings.evaluationPolicy} currently supplies the threshold.`
               : 'This override applies on the next health check.'}
           </p>
+
+          <div className="mt-3 border-t border-blue-100 pt-3">
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <label htmlFor={`failure-threshold-${service.id}`} className="text-xs font-semibold text-gray-800">
+                  Alert trigger
+                </label>
+                <p className="mt-0.5 text-[11px] leading-4 text-gray-500">Avoid alerts from one-off failures.</p>
+              </div>
+              <select
+                id={`failure-threshold-${service.id}`}
+                value={failureThresholdInput}
+                disabled={busy}
+                onChange={(event) => setFailureThresholdInput(Number(event.target.value))}
+                className="rounded-md border border-gray-300 bg-white px-2 py-1.5 text-xs font-semibold text-gray-800"
+              >
+                {[1, 2, 3, 4, 5].map((count) => (
+                  <option key={count} value={count}>After {count}</option>
+                ))}
+              </select>
+            </div>
+
+            <div className="mt-3 rounded-md bg-white p-2.5 ring-1 ring-blue-100">
+              <div className="flex items-center justify-between text-xs">
+                <span className="font-medium text-gray-600">Current unhealthy streak</span>
+                <strong className="font-mono text-gray-900">
+                  {settings.consecutiveFailureCount} / {settings.alertFailureThreshold}
+                </strong>
+              </div>
+              <progress
+                aria-label="Unhealthy check progress toward alert"
+                className="mt-2 h-1.5 w-full accent-rose-500"
+                max={settings.alertFailureThreshold}
+                value={failureProgress}
+              />
+              <p className="mt-1 text-[11px] leading-4 text-gray-500">
+                {settings.consecutiveFailureCount === 0
+                  ? 'No unhealthy checks are pending.'
+                  : settings.consecutiveFailureCount < settings.alertFailureThreshold
+                    ? `${settings.alertFailureThreshold - settings.consecutiveFailureCount} more before an alert opens.`
+                    : 'The alert threshold has been reached.'}
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            disabled={busy}
+            onClick={saveSettings}
+            className="mt-3 w-full rounded-md border border-blue-200 bg-white px-3 py-1.5 text-xs font-semibold text-blue-700 hover:bg-blue-50 disabled:opacity-50"
+          >
+            {busy ? 'Saving…' : 'Save reliability settings'}
+          </button>
         </>
       ) : null}
 

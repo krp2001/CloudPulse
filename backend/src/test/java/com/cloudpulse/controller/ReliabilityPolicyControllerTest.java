@@ -37,7 +37,9 @@ class ReliabilityPolicyControllerTest {
         mockMvc.perform(get("/api/services/{id}/reliability-policy", service.getId()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.latencyThresholdMs").doesNotExist())
-                .andExpect(jsonPath("$.effectiveLatencyThresholdMs").value(1_000));
+                .andExpect(jsonPath("$.effectiveLatencyThresholdMs").value(1_000))
+                .andExpect(jsonPath("$.alertFailureThreshold").value(1))
+                .andExpect(jsonPath("$.consecutiveFailureCount").value(0));
     }
 
     @Test
@@ -78,6 +80,33 @@ class ReliabilityPolicyControllerTest {
         mockMvc.perform(patch("/api/services/{id}/reliability-policy", service.getId())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"latencyThresholdMs\":50}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400));
+    }
+
+    @Test
+    void updatePolicy_persistsTheAlertFailureThreshold() throws Exception {
+        MonitoredService service = saveService("Notifications");
+        service.recordUnhealthyCheck();
+        serviceRepository.save(service);
+
+        mockMvc.perform(patch("/api/services/{id}/reliability-policy", service.getId())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"latencyThresholdMs\":null,\"alertFailureThreshold\":3}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.alertFailureThreshold").value(3))
+                .andExpect(jsonPath("$.consecutiveFailureCount").value(0));
+
+        assertEquals(3, serviceRepository.findById(service.getId()).orElseThrow().getAlertFailureThreshold());
+    }
+
+    @Test
+    void updatePolicy_rejectsAnInvalidAlertFailureThreshold() throws Exception {
+        MonitoredService service = saveService("Identity");
+
+        mockMvc.perform(patch("/api/services/{id}/reliability-policy", service.getId())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"latencyThresholdMs\":null,\"alertFailureThreshold\":0}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.status").value(400));
     }
