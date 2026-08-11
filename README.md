@@ -1,10 +1,13 @@
 # CloudPulse — Cloud Service Health Monitoring & Alert Dashboard
 
 CloudPulse is a full-stack Java application that monitors the availability and
-response time of application services. It periodically performs real HTTP health
-checks against registered services, classifies each service as **Unknown,
-Healthy, Degraded, Down, or Recovered**, raises alerts on unhealthy transitions,
-and displays everything through a React dashboard.
+response time of application services. It periodically performs real HTTP
+health checks (including keyword-content checks and TLS certificate expiry)
+against registered services, classifies each service as **Unknown, Healthy,
+Degraded, Down, or Recovered**, raises threshold-aware alerts on unhealthy
+transitions, suppresses alerting during scheduled maintenance windows, and
+displays everything through a React dashboard — plus a read-only public
+status page for customers.
 
 > Student-scale observability project for **CSYE 6300 — Summer 2026, Group 3**.
 > It is intentionally a learning project, not a replacement for commercial
@@ -12,12 +15,12 @@ and displays everything through a React dashboard.
 
 ## Team — Group 3 (CloudPulse Team)
 
-| Member | Area |
-|---|---|
-| Katha Patel | Monitoring engine & demo services (Factory Method, Adapter, Decorator) |
-| Ashwin S Thankachan | Health evaluation & lifecycle (Strategy, State) |
-| Meet Patel | Processing & alert workflow (Chain of Responsibility, Command) |
-| Pavithra Prasad | React dashboard & service registration (Observer, MVC) |
+| Member | Core area (original design patterns) | Final-phase additions |
+|---|---|---|
+| Katha Patel | Monitoring engine & demo services (Factory Method, Adapter, Decorator) | Docker Compose for the full stack, seed data, configurable check intervals, maintenance windows, SSL certificate monitoring, keyword monitoring |
+| Ashwin S Thankachan | Health evaluation & lifecycle (Strategy, State) | Custom latency thresholds, alert-after-N-failures, incident reopening, health-check history view |
+| Meet Patel | Processing & alert workflow (Chain of Responsibility, Command) | Alert view UI, Slack/Teams/Discord webhook notifications + delivery history, incident owner assignment & notes |
+| Pavithra Prasad | React dashboard & service registration (Observer, MVC) | Frontend tests, browser e2e tests, accessibility, public status page, service groups/tags, SLO dashboard, CSV export |
 
 ## Tech Stack
 
@@ -40,9 +43,9 @@ csye6300-summer26-group3-final-project/
 └─ docker-compose.yml  # Postgres + backend + frontend + all three demo services
 ```
 
-> Browser-level end-to-end tests are still planned for the final submission.
 > See [`docs/milestone-1-proposal.md`](docs/milestone-1-proposal.md) for the
-> full plan, UML/ER diagrams, and design patterns.
+> original plan and [`docs/DesignDocument_Final.md`](docs/DesignDocument_Final.md)
+> for the as-built architecture, updated UML/ER diagrams, and design patterns.
 
 ## Getting Started
 
@@ -82,11 +85,26 @@ npm install
 npm run dev
 ```
 - Dashboard: `http://localhost:5173` (talks to the backend at `http://localhost:8080`)
-- Currently supports: viewing the service list, summary cards, and status
-  badges; registering/editing/deleting services; manual "run check now" and
-  enable/disable controls; a per-service status-event timeline; and an
-  alert view with acknowledge/resolve; NORMAL/STRICT evaluation-policy
-  changes; and a per-service health-check history timeline.
+- Public status page (read-only, no login): `http://localhost:5173/status`
+- Currently supports in the dashboard:
+  - Register / edit / delete services, with a URL probe step, service group,
+    tags, and monitor type (`HTTP`, `MOCK`, or `KEYWORD`)
+  - Filter the service list by status, group, or tag
+  - Configurable check interval (15s / 30s / 1m / 5m)
+  - NORMAL/STRICT evaluation policy, plus a per-service custom latency
+    threshold and "alert after N unhealthy checks" setting
+  - Manual "run check now" and enable/disable controls
+  - Per-service health-check history and status-event timelines
+  - SSL certificate expiry status for HTTPS targets (with manual recheck)
+  - Scheduled maintenance windows that suppress alerting while active
+  - SLO / availability target per service, with an error-budget view
+  - Alert view with acknowledge/resolve, and incidents reopen automatically
+    if the same failure streak continues after being resolved
+  - Incident workspace: assign an owner, add investigation notes, and view
+    the activity timeline for an incident
+  - Notification center: register Slack/Teams/Discord webhook targets and
+    view delivery history (both under the Incidents tab)
+  - CSV export of health-check/incident reports
 
 ### 4. (Alternative) Run everything with Docker Compose
 This builds and starts the backend, dashboard, and all three demo services
@@ -110,14 +128,25 @@ restarts once any service already exists.
 Stop everything with `docker compose down` (add `-v` to also drop the
 Postgres data volume).
 
+## Testing
+
+```bash
+cd backend && ./mvnw test        # 170+ JUnit/Mockito/MockMvc tests
+cd frontend && npm test          # Vitest + React Testing Library
+cd frontend && npm run test:e2e  # Playwright; auto-starts the Vite dev server
+```
+
 ## Documentation
 
-- [Milestone 1 Proposal](docs/milestone-1-proposal.md) — problem statement,
-  ER diagram, and the design patterns implemented in this project.
+- [Milestone 1 Proposal](docs/milestone-1-proposal.md) — original problem
+  statement, UML/ER diagrams, and planned design patterns.
 - [Milestone 2 Progress Update](docs/CloudPulse_Milestone2.md) and
   [Design Document — Milestone 2](docs/DesignDocument_Milestone2.pdf)
 - [Milestone 3 Progress Update](docs/CloudPulse_Milestone3.pdf) and
   [Design Document — Milestone 3](docs/DesignDocument_Milestone3.pdf)
+- [Design Document — Final](docs/DesignDocument_Final.md) — as-built
+  architecture, updated UML/ER diagrams, and design patterns with current
+  code references.
 
 ## Repository
 
